@@ -82,7 +82,9 @@ field sends `expected_value`, because in GitHub it does not touch `updated_at` o
 issue; the key is required, and `null` means "it was empty". When GitHub holds something
 else, answer 409 `conflict`. The user then applies the change on top, which repeats the
 request with the value from `current`, or drops it. A field that already holds the new
-value is no conflict.
+value is no conflict. A decision on a proposal sends `expected_status`; when another
+administrator was faster, answer 409 `already_decided` with the fresh proposal in
+`current` and create no task.
 
 **Lists** come as `{items, total, page, page_size}`, 50 rows by default, 100 at most.
 

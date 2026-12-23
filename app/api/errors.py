@@ -40,6 +40,11 @@ def conflict(current: Any) -> ApiError:
     return ApiError(409, "conflict", "Changed in GitHub meanwhile", current=current)
 
 
+def already_decided(current: Any) -> ApiError:
+    """Another administrator was faster. The browser shows `current`, the fresh proposal."""
+    return ApiError(409, "already_decided", "Decided by someone else meanwhile", current=current)
+
+
 def github_failed(message: str) -> ApiError:
     """GitHub refused the write, so nothing was stored locally either."""
     return ApiError(502, "github_error", "GitHub rejected the change", github_message=message)

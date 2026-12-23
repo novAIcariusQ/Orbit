@@ -56,4 +56,5 @@ async def read_proposal(proposal_id: uuid.UUID, _: Admin, proposals: Service) ->
 async def decide(
     proposal_id: uuid.UUID, data: ProposalDecision, admin: Admin, proposals: Service
 ) -> ProposalDetail:
+    """409 `already_decided` carries the fresh proposal in `current`."""
     return await proposals.decide(admin, proposal_id, data)

@@ -7,7 +7,7 @@ import time
 import uuid
 from collections import defaultdict
 
-from app.api.errors import ApiError, too_many_requests
+from app.api.errors import ApiError, already_decided, too_many_requests
 from app.api.schemas.common import Page
 from app.api.schemas.proposals import (
     ProposalCreate,
@@ -98,6 +98,8 @@ class DevProposals(ProposalService):
         self, admin: CurrentUser, proposal_id: uuid.UUID, data: ProposalDecision
     ) -> ProposalDetail:
         proposal = find(self.store.proposals, proposal_id, "Proposal")
+        if proposal.status != data.expected_status:
+            raise already_decided(proposal)
         creates_task = (
             data.to_status == "approved"
             and proposal.type == "task"

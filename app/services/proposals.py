@@ -50,6 +50,10 @@ class ProposalService(Service):
     ) -> ProposalDetail:
         """Change the status and append to the history; any decision can be revised.
 
+        First compare `data.expected_status` with the stored status, with the row
+        locked, and raise `already_decided(current)` when they differ: nothing is
+        created or stored then.
+
         Approving a `task` proposal creates the issue from `data.task` first and
         keeps its id in `created_task_id`; without `data.task` raise
         ApiError(422, "task_required", ..., field="task"). Approving it again later

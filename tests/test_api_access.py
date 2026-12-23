@@ -211,6 +211,27 @@ async def test_project_field_is_saved_only_over_the_value_the_user_saw(browser) 
     assert repeated.status_code == 200  # GitHub holds the new value already
 
 
+async def test_second_of_two_decisions_is_refused_and_creates_no_task(browser) -> None:
+    await sign_in(browser, "admin")
+    queue = (await browser.get("/api/proposals", params={"status": "new"})).json()["items"]
+    proposal = next(row for row in queue if row["type"] == "task")
+    repository = (await browser.get("/api/backlog/filters")).json()["repositories"][0]
+
+    async def approve(title: str) -> httpx.Response:
+        task = {"repository_id": repository["id"], "title": title}
+        decision = {"expected_status": "new", "to_status": "approved", "task": task}
+        return await browser.post(f"/api/proposals/{proposal['id']}/decision", json=decision)
+
+    first = await approve("Written by the first admin")
+    second = await approve("Written by the second admin")
+    found = (await browser.get("/api/tasks", params={"q": "second admin"})).json()
+
+    assert first.status_code == 200
+    assert second.status_code == 409
+    assert second.json()["current"] == first.json()
+    assert found["total"] == 0
+
+
 async def test_audit_period_includes_its_start_and_excludes_its_end(browser) -> None:
     await sign_in(browser, "admin")
     await browser.post("/api/people", json={"name": "Period Person"})

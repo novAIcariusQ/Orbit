@@ -43,6 +43,8 @@ Two foreign keys wait for your tables: `users.person_id` and `share_links.task_i
   GitHub keeps whole seconds, so store and compare whole seconds.
 * **Conflicts in project fields.** Compare `expected_value` with the value read from
   GitHub just before the write, not with the local copy. `updated_at` says nothing here.
+* **Two admins, one proposal.** Lock the row, compare `expected_status` with the stored
+  status and raise `already_decided(proposal)` when they differ, before creating a task.
 * **Drafts** have no repository, number, labels or milestone. `kind` is `draft`.
 * **People without GitHub** never appear in GitHub assignees. They are the label
   `assignee:<slug>`; when the label disappears in GitHub, drop the assignment.
