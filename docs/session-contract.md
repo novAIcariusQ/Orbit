@@ -24,6 +24,8 @@ session key in it. The same routine serves "sign out everywhere".
 
 ## 2. The current user
 
+Implemented in `app/services/auth.py`; `AuthService.resolve_session` builds it.
+
 ```python
 @dataclass(frozen=True)
 class CurrentUser:
@@ -37,7 +39,7 @@ class CurrentUser:
     github_token: str | None   # decrypted user-to-server token; None after e-mail sign-in
 ```
 
-Dependencies the modules use:
+Dependencies the modules use, from `app/api/deps.py`:
 
 | Dependency | Behaviour |
 |---|---|
@@ -97,7 +99,8 @@ Cyrillic rejected:
 which is what the frontend needs to highlight the offending input and show the
 hint under it.
 
-Everything else uses FastAPI's default `{"detail": ...}`.
+Other errors carry a `code` as well; the list is in `docs/api-guide.md`. Validation
+errors keep FastAPI's default shape.
 
 Exemptions: paths listed in `CYRILLIC_EXEMPT_PREFIXES`, by default
 `/api/webhooks`. GitHub sends Cyrillic in issue titles and comments, so those
@@ -108,7 +111,7 @@ keeps the raw bytes available for the HMAC signature check.
 
 | Table | Purpose |
 |---|---|
-| `users` | The allowlist and the accounts: `github_login`, `email`, `role`, `password_hash`, `totp_secret`, `is_active`, `locale`, `last_login_at`, failed-login throttling, encrypted OAuth token |
+| `users` | The allowlist and the accounts: `login`, `github_login`, `email`, `role`, `password_hash`, `totp_secret`, `is_active`, `locale`, `last_login_at`, failed-login throttling, encrypted OAuth token |
 | `share_links` | Guest links: `token_hash` (SHA-256 only, never the token), `task_id`, `created_by`, `show_comments`, `expires_at`, `revoked_at`, `views` |
 | `audit_logs` | The change journal: `actor_id`, `entity`, `entity_id`, `action`, `before`, `after`, `created_at` |
 

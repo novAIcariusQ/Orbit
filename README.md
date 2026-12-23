@@ -31,6 +31,16 @@ The script checks Docker, creates `.env`, generates `SECRET_KEY`, builds the ima
 starts every container, waits for the API, applies migrations and prints the address.
 Running it again is safe.
 
+## Start without Docker
+
+```bash
+pip install -r requirements-dev.txt
+python -m devserver
+```
+
+The whole platform with made-up data on `http://127.0.0.1:8100`; see
+`devserver/README.md` for the accounts.
+
 ## Main commands
 
 ```bash
@@ -57,7 +67,8 @@ Interactive docs live at `/docs` in development only.
 ## Layout
 
 ```
-app/        FastAPI app: core/ db/ middleware/ models/, main.py, worker.py, cli.py
+app/        FastAPI app: api/ services/ core/ db/ middleware/ models/, main.py, worker.py, cli.py
+devserver/  the same API on made-up data, for development
 migrations/ Alembic revisions
 tests/      pytest
 scripts/    up.ps1, up.sh, backup loop, restore, ASCII check
@@ -69,5 +80,8 @@ Caddyfile, docker-compose.yml, Dockerfile, .env.example
 
 | Document | Contents |
 |---|---|
+| `docs/api-guide.md` | Start here: how the API is built and how to fill in a method |
+| `docs/backend-guide.md` | What the backend developer implements, in which order |
+| `docs/devops-guide.md` | What the DevOps developer implements, what is already done |
 | `docs/session-contract.md` | Session storage, the current-user object, `write_audit_log`, error shapes |
 | `docs/infrastructure.md` | Security perimeter, HTTPS and Caddy, backups and restore, zone ownership |

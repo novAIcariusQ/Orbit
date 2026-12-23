@@ -35,6 +35,7 @@ from app.db.mixins import TimestampMixin
 ROLE_MEMBER = "member"
 ROLE_ADMIN = "admin"
 
+LOGIN_MAX = 64
 GITHUB_LOGIN_MAX = 39
 EMAIL_MAX = 320
 
@@ -50,6 +51,8 @@ class User(TimestampMixin, Base):
     # FK to persons.id arrives together with the Person model (backend developer).
     person_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
 
+    # Administrator sign-in at /admin/login; members have none.
+    login: Mapped[str | None] = mapped_column(String(LOGIN_MAX), unique=True)
     github_login: Mapped[str | None] = mapped_column(String(GITHUB_LOGIN_MAX), unique=True)
     github_user_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     email: Mapped[str | None] = mapped_column(String(EMAIL_MAX), unique=True)

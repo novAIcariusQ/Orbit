@@ -1,9 +1,8 @@
 """FastAPI entry point.
 
 Only the service endpoints /healthz and /readyz live here; docker-compose and CI
-call them. Business routers (Backlog, People, Proposals, Admin) are added by the
-backend developer in app/api/. Frontend static files are served by FastAPI
-StaticFiles as well.
+call them. The business API is in app/api/ (routes and schemas) and app/services/
+(logic).
 """
 
 from __future__ import annotations
@@ -14,6 +13,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.errors import install_error_handler
+from app.api.routes import api_router
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.redis import ping_redis
@@ -61,6 +62,9 @@ if settings.cors_origins:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+install_error_handler(app)
+app.include_router(api_router)
 
 
 @app.get("/healthz", tags=["service"], summary="Liveness: the process is alive")
