@@ -1,0 +1,24 @@
+# Reverse proxy: TLS termination and security headers.
+# Caddy obtains the certificate for $DOMAIN automatically (Let's Encrypt).
+# Locally (DOMAIN=localhost) it uses its own internal CA, so the browser will ask
+# you to trust the certificate - that is expected.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# No CSP yet: the frontend (Cytoscape.js, inline scripts) does not exist.
+	# It is added in stage 4 together with the rest of the perimeter protection.
+
+	reverse_proxy api:8000
+}

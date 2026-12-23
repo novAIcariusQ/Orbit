@@ -1,0 +1,11 @@
+# One line-ending policy for the whole repository.
+* text=auto eol=lf
+
+# Windows scripts use CRLF, POSIX scripts use LF.
+# Otherwise the container cannot execute a mounted shell script.
+*.ps1 text eol=crlf
+*.sh text eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary

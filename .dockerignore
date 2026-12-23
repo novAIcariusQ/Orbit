@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+secrets
+backups
+journal
+docs
+**/__pycache__
+**/*.py[cod]
+.venv
+venv
+.pytest_cache
+.ruff_cache
+*.md
