@@ -67,6 +67,7 @@ await write_audit_log(
     session,
     entity="task",
     entity_id=task.id,
+    entity_label=task.title,
     action="update",
     actor_id=user.id,
     before={"title": old_title},
@@ -80,6 +81,12 @@ Rules:
   change leaves no audit entry;
 * `actor_id=None` when a guest acted (a proposal) or the platform itself acted;
 * `entity` is a singular lowercase name (`task`, `person`, `proposal`, `share_link`);
+* `entity_label` is what people call the object at that moment (after a rename, the new
+  name): the title of a task, the name of a person or an account, the full name of a
+  repository. A graph edge is `<from> - <to>`; a comment and a guest link carry the title
+  of their task. The helper cuts it to the length of the column;
+* `before` and `after` hold names, not ids: `{"parent": "Engineering"}`. An id says
+  nothing once the object is gone;
 * `action` comes from a fixed set: `create`, `update`, `delete`, `approve`,
   `decline`, `hold`, `revoke`, `login`, `disable`.
 
@@ -113,7 +120,7 @@ keeps the raw bytes available for the HMAC signature check.
 |---|---|
 | `users` | The allowlist and the accounts: `login`, `github_login`, `email`, `role`, `password_hash`, `totp_secret`, `is_active`, `locale`, `last_login_at`, failed-login throttling, encrypted OAuth token |
 | `share_links` | Guest links: `token_hash` (SHA-256 only, never the token), `task_id`, `created_by`, `show_comments`, `expires_at`, `revoked_at`, `views` |
-| `audit_logs` | The change journal: `actor_id`, `entity`, `entity_id`, `action`, `before`, `after`, `created_at` |
+| `audit_logs` | The change journal: `actor_id`, `entity`, `entity_id`, `entity_label`, `action`, `before`, `after`, `created_at` |
 
 Two foreign keys are intentionally missing until the other side lands:
 

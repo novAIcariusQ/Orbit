@@ -14,18 +14,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_log import AuditLog
 
+LABEL_LENGTH = AuditLog.__table__.c.entity_label.type.length
+
 
 async def write_audit_log(
     session: AsyncSession,
     *,
     entity: str,
     entity_id: str | uuid.UUID | int,
+    entity_label: str,
     action: str,
     actor_id: uuid.UUID | None = None,
     before: dict[str, Any] | None = None,
     after: dict[str, Any] | None = None,
 ) -> AuditLog:
     """Append one entry to the audit journal.
+
+    `entity_label` is what a person calls the object: a title, a name, a login.
 
     The caller keeps control of the transaction: the row is flushed, not
     committed, so a rolled-back change never leaves a stray audit entry.
@@ -34,6 +39,7 @@ async def write_audit_log(
         actor_id=actor_id,
         entity=entity,
         entity_id=str(entity_id),
+        entity_label=entity_label[:LABEL_LENGTH],
         action=action,
         before=before,
         after=after,

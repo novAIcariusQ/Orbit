@@ -157,7 +157,9 @@ class DevBacklog(BacklogService):
                 created_at=task.updated_at,
             ),
         )
-        self.store.record(user, "task", task.id, "update", {field: before}, {field: after})
+        self.store.record(
+            user, "task", task.id, task.title, "update", {field: before}, {field: after}
+        )
 
     @staticmethod
     def _require_github(task: TaskDetail) -> None:
@@ -217,7 +219,7 @@ class DevBacklog(BacklogService):
         store.tasks[task.id] = task
         if data.project_id:
             await self.add_to_project(user, task.id, data.project_id)
-        store.record(user, "task", task.id, "create", after={"title": task.title})
+        store.record(user, "task", task.id, task.title, "create", after={"title": task.title})
         return task
 
     def _milestone(self, repository_id: uuid.UUID, milestone_id: uuid.UUID | None):
@@ -309,7 +311,9 @@ class DevBacklog(BacklogService):
         self.store.comments.setdefault(task_id, []).append(comment)
         task.comments_count += 1
         task.updated_at = comment.created_at
-        self.store.record(user, "comment", comment.id, "create", after={"task": task.title})
+        self.store.record(
+            user, "comment", comment.id, task.title, "create", after={"task": task.title}
+        )
         return comment
 
     async def history(self, task_id: uuid.UUID) -> list[TaskEvent]:
@@ -379,7 +383,9 @@ class DevBacklog(BacklogService):
         self._require_github(task)
         if task.kind == "draft":
             del self.store.tasks[task.id]
-            self.store.record(user, "task", task.id, "delete", before={"title": task.title})
+            self.store.record(
+                user, "task", task.id, task.title, "delete", before={"title": task.title}
+            )
             return
         task.project_items.remove(item)
         self._refresh_status(task)

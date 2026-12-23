@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from app.api.errors import ApiError
 from app.api.schemas.common import Page, PersonRef
@@ -87,8 +88,10 @@ class DevPeople(PeopleService):
                 PersonRelation(
                     type_name_en=kind.name_en,
                     type_name_pt=kind.name_pt,
+                    directed=kind.directed,
                     outgoing=outgoing,
                     other_name=(other.person or other.department).name,
+                    other_person_id=other.person.id if other.person else None,
                     description=edge.description,
                 )
             )
@@ -106,23 +109,30 @@ class DevPeople(PeopleService):
             has_access=False,
         )
         self.store.people[person.id] = person
-        self.store.record(admin, "person", person.id, "create", after={"name": person.name})
+        self.store.record(
+            admin, "person", person.id, person.name, "create", after={"name": person.name}
+        )
         return await self.get_person(person.id)
 
     async def update_person(
         self, admin: CurrentUser, person_id: uuid.UUID, data: PersonUpdate
     ) -> PersonDetail:
         person = find(self.store.people, person_id, "Person")
-        changes = data.model_dump(exclude_unset=True, mode="json")
-        before = {name: getattr(person, name, None) for name in changes if name != "department_ids"}
+        before = self._audit_values(person)
         if data.department_ids is not None:
             person.departments = self._departments(data.department_ids)
-        for name, value in changes.items():
-            if name != "department_ids":
-                setattr(person, name, value)
+        for name, value in data.model_dump(exclude_unset=True, exclude={"department_ids"}).items():
+            setattr(person, name, value)
         self._refresh_refs(person)
-        self.store.record(admin, "person", person_id, "update", before, changes)
+        self.store.record_changes(
+            admin, "person", person_id, person.name, before, self._audit_values(person)
+        )
         return await self.get_person(person_id)
+
+    @staticmethod
+    def _audit_values(person: Person) -> dict[str, Any]:
+        values = person.model_dump(include={"name", "email", "telegram", "title", "skills"})
+        return values | {"departments": [department.name for department in person.departments]}
 
     def _refresh_refs(self, person: Person) -> None:
         """Tasks and graph nodes keep a copy of the short form."""
@@ -140,7 +150,9 @@ class DevPeople(PeopleService):
         if person.github_login:
             raise ApiError(409, "imported_person", "GitHub members come back with the next sync")
         self._detach(person_id)
-        self.store.record(admin, "person", person_id, "delete", before={"name": person.name})
+        self.store.record(
+            admin, "person", person_id, person.name, "delete", before={"name": person.name}
+        )
 
     def _detach(self, person_id: uuid.UUID) -> None:
         store = self.store
@@ -186,7 +198,12 @@ class DevPeople(PeopleService):
         self._reassign(manual.id, PersonRef.model_validate(imported))
         self._detach(manual.id)
         self.store.record(
-            admin, "person", imported.id, "update", after={"github_login": github_login}
+            admin,
+            "person",
+            imported.id,
+            imported.name,
+            "update",
+            after={"github_login": github_login},
         )
         return await self.get_person(imported.id)
 

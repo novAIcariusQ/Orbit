@@ -70,6 +70,9 @@ class GraphNode(ApiModel):
     y: float
     department: Department | None = None
     person: PersonRef | None = None
+    department_ids: list[uuid.UUID] = Field(
+        [], description="Departments on the card of the person; empty for a department node"
+    )
 
 
 class GraphEdge(ApiModel):
