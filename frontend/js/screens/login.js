@@ -1,7 +1,7 @@
 import { api, ApiError, errorText } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { tr } from '../lib/i18n.js';
-import { loadSession } from '../lib/session.js';
+import { applyLocale, loadSession } from '../lib/session.js';
 import { buildForm, textField } from '../ui/form.js';
 import { signedIn } from '../ui/shell.js';
 
@@ -10,6 +10,7 @@ const safePath = (path) => (path?.startsWith('/') && !/^\/[/\\]/.test(path) ? pa
 
 export async function finishSignIn(next) {
   await loadSession();
+  await applyLocale();
   await signedIn(safePath(next));
 }
 

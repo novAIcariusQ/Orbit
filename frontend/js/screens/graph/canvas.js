@@ -44,11 +44,13 @@ const zoomButton = (label, icon, onclick) =>
 const boxOf = (node) => ({ ...node.position(), width: node.width(), height: node.height() });
 
 // onSelect(id or null), onMove([{ id, x, y }]), onConnect(fromId, toId)
+const FARTHEST = 0.1; // the least zoom, unless the whole graph needs less
+
 export function createCanvas({ onSelect, onMove, onConnect }) {
   const stage = h('div', { class: 'graph-stage' });
   const cy = cytoscape({
     // The default layout fails in a container that is not on the page yet.
-    container: stage, style: stylesheet, layout: { name: 'preset' }, minZoom: 0.1, maxZoom: 3,
+    container: stage, style: stylesheet, layout: { name: 'preset' }, minZoom: FARTHEST, maxZoom: 3,
     boxSelectionEnabled: false, autounselectify: true, autoungrabify: true,
   });
   const connector = createConnector({ cy, stage, onConnect });
@@ -65,6 +67,8 @@ export function createCanvas({ onSelect, onMove, onConnect }) {
     // Behind the list the canvas has no size: catch up when it is back.
     isFitDue = !stage.clientWidth;
     if (isFitDue || !shown().length) return;
+    const box = shown().boundingBox();
+    cy.minZoom(Math.min(FARTHEST, (size.width - 2 * MARGIN) / box.w, (size.height - 2 * MARGIN) / box.h));
     cy.fit(shown(), MARGIN);
     if (cy.zoom() > CLOSEST_FIT) {
       cy.zoom(CLOSEST_FIT);

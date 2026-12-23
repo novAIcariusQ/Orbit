@@ -23,6 +23,7 @@ function repositoryOptions(onChange) {
   let milestone = null;
   let loads = 0;
   let loading = null;
+  let failure = null;
 
   // The same name in another repository is another label: carry the choice over by name.
   const pickerFor = (label, options, previous, isSingle) => {
@@ -42,8 +43,7 @@ function repositoryOptions(onChange) {
   }
 
   function showFailure(error, repositoryId) {
-    labels = null;
-    milestone = null;
+    failure = error;
     element.replaceChildren(
       h('p', { class: 'field-problem' }, () => errorText(error)),
       h('button', { type: 'button', class: 'button', onclick: () => choose(repositoryId) }, tr('common.retry')));
@@ -58,6 +58,7 @@ function repositoryOptions(onChange) {
   }
 
   function choose(repositoryId) {
+    failure = null;
     loading = load(repositoryId);
   }
 
@@ -66,6 +67,8 @@ function repositoryOptions(onChange) {
     choose,
     async read() {
       await loading;
+      // Without its options the task would be created without the labels on the screen.
+      if (failure) throw failure;
       return { label_ids: labels?.ids ?? [], milestone_id: milestone?.ids[0] ?? null };
     },
   };

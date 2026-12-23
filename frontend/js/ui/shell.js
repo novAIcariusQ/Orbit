@@ -1,6 +1,7 @@
 // The page around every screen: masthead, meta bar, tabs and the heading.
 
 import { whenSignedOut } from '../lib/api.js';
+import { closeDialogs } from './dialog.js';
 import { h } from '../lib/dom.js';
 import { formatToday } from '../lib/format.js';
 import { getLocale, LOCALES, t, tr } from '../lib/i18n.js';
@@ -21,7 +22,7 @@ const LOADING_DELAY = 200;
 const HOME = '/backlog';
 const GUEST_HOME = '/proposals/new';
 
-const main = h('main', { id: 'main' });
+const main = h('main', { id: 'main', tabindex: '-1' });
 const metaBar = h('div', { class: 'meta-bar' });
 const tabs = h('nav', { class: 'tabs', 'aria-label': tr('nav.sections') });
 let section = null;
@@ -93,6 +94,8 @@ const handlers = {
     if (route.access !== 'admin' || isAdmin()) return null;
     return route.section === 'proposals' ? GUEST_HOME : HOME;
   },
+  leaving: closeDialogs,
+
   loading() {
     clearTimeout(loadingTimer);
     main.setAttribute('aria-busy', 'true');

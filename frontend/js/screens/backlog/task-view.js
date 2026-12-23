@@ -12,6 +12,7 @@ import { timeElement } from '../../lib/time.js';
 import { confirmLeaving } from '../../ui/dialog.js';
 import { buildForm, readForm, textField } from '../../ui/form.js';
 import { toast } from '../../ui/toast.js';
+import { moveSaved } from '../board/mover.js';
 import { saveProjectField, saveTask } from './conflict.js';
 import { showFailure } from './saving-control.js';
 import { openShareDialog } from './share-links.js';
@@ -82,6 +83,7 @@ function createCard(task, { signal, onChange }) {
 
     async remove(request) {
       await inTurn(request);
+      if (signal.aborted) return; // the user has gone on to another page or task
       card.forgetUnsaved();
       await navigate(backlogAddress(currentQuery()), { replace: true });
       await reload();
@@ -224,6 +226,7 @@ function textSection(card) {
 }
 
 export async function createTaskView({ taskId, signal, onChange = () => {} }) {
+  await moveSaved(taskId);
   const card = createCard(await api.get(`/tasks/${taskId}`, { signal }), { signal, onChange });
   const fields = createTaskFields(card);
   return {

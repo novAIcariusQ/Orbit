@@ -64,7 +64,9 @@ export function decisionPanel(proposal) {
   let chosen = main;
 
   const send = async (status, comment, task) => {
-    await api.post(`/proposals/${proposal.id}/decision`, { to_status: status, comment, task });
+    await api.post(`/proposals/${proposal.id}/decision`, {
+      expected_status: proposal.status, to_status: status, comment, task,
+    });
     release();
     toast(t(`proposals.decided.${status}`));
     reload();
@@ -78,17 +80,12 @@ export function decisionPanel(proposal) {
     submit: buttonText(main),
     onSubmit: async ({ comment }) => {
       const status = chosen;
-      others.forEach((button) => { button.disabled = true; });
-      try {
-        if (status === 'approved' && isTaskNeeded) {
-          await openTaskDialog(proposal, {
-            send: (task) => send(status, comment, task),
-            onClose: () => form.querySelector('.button-primary').focus(),
-          });
-        } else await send(status, comment);
-      } finally {
-        others.forEach((button) => { button.disabled = false; });
-      }
+      if (status === 'approved' && isTaskNeeded) {
+        await openTaskDialog(proposal, {
+          send: (task) => send(status, comment, task),
+          onClose: () => form.querySelector('.button-primary').focus(),
+        });
+      } else await send(status, comment);
     },
   });
   // Capture: which button was pressed decides what the form checks next.

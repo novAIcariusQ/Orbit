@@ -25,9 +25,11 @@ export const hasOption = (control, id) => [...control.options].some(({ value }) 
 // conflict.js. Returns what to call after every update of the card.
 export function saveItself(card, control, { name, saved, save }) {
   const saveLater = debounce(commit, STEP_PAUSE);
+  const isTyped = control.tagName === 'INPUT';
   let known;
   let seen; // the task whose value the user began to change
   let isSaving = false;
+  let refused; // the typed value that could not be saved
 
   function sync() {
     if (isSaving) return;
@@ -43,6 +45,7 @@ export function saveItself(card, control, { name, saved, save }) {
   async function commit() {
     const { value } = control;
     if (isSaving || value === known || !control.validity.valid) return;
+    refused = undefined;
     known = value;
     isSaving = true;
     control.setAttribute('aria-busy', 'true');
@@ -54,9 +57,15 @@ export function saveItself(card, control, { name, saved, save }) {
       if (outcome === 'dropped') control.value = known;
     } catch (error) {
       showFailure(error);
+      refused = isTyped ? value : undefined;
     }
     isSaving = false;
     control.removeAttribute('aria-busy');
+    if (refused !== undefined && control.value === refused) {
+      // What was typed stays, and leaving the field once more tries again.
+      known = saved();
+      return;
+    }
     sync();
     // The user may have gone on while the request was on its way.
     saveLater();
@@ -73,7 +82,7 @@ export function saveItself(card, control, { name, saved, save }) {
     toast(t('task.not_saved', { field: name() }), { isError: true });
   }
 
-  control.addEventListener('change', saveLater);
+  control.addEventListener('change', () => { if (control.value !== refused) saveLater(); });
   control.addEventListener('blur', leave);
   sync();
   return sync;

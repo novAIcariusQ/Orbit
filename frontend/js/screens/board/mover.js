@@ -6,6 +6,11 @@ import { reload } from '../../lib/router.js';
 import { announce } from '../../ui/announcer.js';
 import { toast } from '../../ui/toast.js';
 
+const saves = new Map(); // moves on their way, by task
+
+// A task opened right after its card was moved has to wait for the new status.
+export const moveSaved = (taskId) => saves.get(taskId);
+
 function place(card, column, position) {
   card.column.release();
   card.column = column;
@@ -47,7 +52,6 @@ export function createMover({ fieldId, findColumn, signal }) {
   // One request at a time for a card: two at once may arrive in the wrong order. A
   // status chosen in the meantime is sent next, and only the last one counts.
   async function save(card) {
-    if (card.isSaving) return;
     card.isSaving = true;
     while (card.column !== card.saved) {
       const target = card.column;
@@ -77,6 +81,9 @@ export function createMover({ fieldId, findColumn, signal }) {
     if (card.column === card.saved) card.position = card.column.positionOf(card);
     place(card, column, 0);
     focusOn(card);
-    save(card);
+    if (!card.isSaving) {
+      const done = save(card).finally(() => saves.delete(card.taskId));
+      saves.set(card.taskId, done);
+    }
   };
 }

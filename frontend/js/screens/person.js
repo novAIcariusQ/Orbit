@@ -57,6 +57,7 @@ const tasks = (person) => h('section', { class: 'panel' },
   person.tasks.length
     ? h('ul', { class: 'person-list' }, person.tasks.map(taskItem))
     : h('p', { class: 'muted' }, tr('people.no_tasks')),
+  h('p', null, h('a', { href: `/backlog?assignee=${person.id}&state=all` }, tr('people.all_tasks'))),
   person.tasks.length === TASK_LIMIT && h('p', { class: 'muted' }, tr('people.tasks_limit', { count: TASK_LIMIT })));
 
 function relationItem(relation, person) {
@@ -80,7 +81,15 @@ const relations = (person) => h('section', { class: 'panel' },
     : h('p', { class: 'muted' }, tr('people.no_relations')));
 
 async function edit(person, departments) {
-  const saved = await openPersonForm({ person, departments });
+  // Skills and departments are saved as whole lists: start from what others left there.
+  let fresh;
+  try {
+    fresh = await api.get(`/people/${person.id}`);
+  } catch (error) {
+    toast(errorText(error), { isError: true });
+    return;
+  }
+  const saved = await openPersonForm({ person: fresh, departments });
   if (!saved) return;
   toast(t('people.saved'));
   reload();

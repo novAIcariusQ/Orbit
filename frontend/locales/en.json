@@ -28,7 +28,15 @@
     "write": "Write",
     "preview": "Preview",
     "preview_empty": "Nothing to preview yet.",
-    "text_view": "Text or preview"
+    "text_view": "Text or preview",
+    "item_done": "Done",
+    "item_not_done": "Not done",
+    "filters": "Filters",
+    "filters_active": "Filters ({count})",
+    "show_results": "Show results",
+    "copy": "Copy",
+    "copied": "Address copied",
+    "copy_failed": "The browser did not allow copying. The address is selected: copy it by hand."
   },
   "nav": {
     "sections": "Sections",
@@ -50,13 +58,13 @@
     "email": "E-mail",
     "send_code": "Send the code",
     "code_title": "Enter the code",
-    "code_sent": "If {email} has access, a 6-digit code is on its way. It works once, for 15 minutes.",
+    "code_sent": "If {email} has access, a 6-digit code is on its way. It can be used once and expires in 15 minutes.",
     "code": "Code from the e-mail",
     "other_email": "Use another address",
     "link_title": "Signing in",
     "link_text": "Press the button to finish signing in.",
     "link_failed": "Request a new code",
-    "no_access": "There is no registration. An administrator adds people by GitHub login or e-mail.",
+    "no_access": "You cannot sign up yourself. An administrator adds people by GitHub login or e-mail.",
     "admin_link": "Administrator sign-in",
     "admin_title": "Administrator sign-in",
     "login": "Login",
@@ -88,7 +96,7 @@
       "github": "GitHub",
       "links": "Guest links",
       "relations": "Relation types",
-      "audit": "Change journal"
+      "audit": "Change log"
     },
     "sections": "Administration sections",
     "actions": "Actions",
@@ -123,16 +131,16 @@
       "delete": "Delete account",
       "delete_title": "Delete {name}?",
       "delete_text": "The account leaves the list and all its sessions end at once. This cannot be undone. Tasks and the person in People stay.",
-      "deleted": "{name} is deleted"
+      "deleted": "{name} deleted"
     },
     "github": {
       "intro": "Tasks come from the repositories and projects that are switched on here.",
-      "add": "Add organisation",
-      "sync": "Synchronise now",
-      "syncing": "Synchronising with GitHub. You can leave this page, the work goes on.",
-      "synced": "Synchronisation is finished",
-      "empty_title": "No organisations yet",
-      "empty_text": "Install the GitHub App in an organisation to see its tasks here.",
+      "add": "Add organization",
+      "sync": "Sync now",
+      "syncing": "Syncing with GitHub. You can leave this page; the sync continues.",
+      "synced": "Sync finished",
+      "empty_title": "No organizations yet",
+      "empty_text": "Install the GitHub App in an organization to see its tasks here.",
       "webhook": "Webhook",
       "webhook_status": {
         "ok": "Working",
@@ -141,17 +149,17 @@
       },
       "webhook_meaning": {
         "ok": "Changes made in GitHub appear here within seconds.",
-        "failing": "GitHub cannot deliver its events, so changes arrive only with a synchronisation. Check the webhook address and its secret in the settings of the GitHub App.",
+        "failing": "GitHub cannot deliver its events, so changes arrive only with the next sync. Check the webhook address and its secret in the settings of the GitHub App.",
         "never": "GitHub has not sent a single event yet. If this lasts after a change in a repository, check that the webhook is switched on in the settings of the GitHub App."
       },
       "webhook_last": "Last event",
-      "last_sync": "Last synchronisation",
+      "last_sync": "Last sync",
       "not_yet": "Not yet",
       "repositories": "Repositories in the backlog",
       "projects": "Projects in the backlog",
       "included": "{name} is in the backlog",
       "excluded": "{name} is no longer in the backlog",
-      "errors": "Synchronisation errors",
+      "errors": "Sync errors",
       "no_errors": "No errors.",
       "error_time": "When",
       "error_source": "Source",
@@ -170,8 +178,8 @@
       "revoke": "Revoke",
       "revoke_name": "Revoke the link to {task}",
       "revoke_title": "Revoke this link?",
-      "revoke_text": "The link to \"{task}\" stops working at once for everyone who has it. This cannot be undone.",
-      "revoked": "The link is revoked",
+      "revoke_text": "The link to “{task}” stops working at once for everyone who has it. This cannot be undone.",
+      "revoked": "Link revoked",
       "empty_title": "No active links",
       "empty_text": "Links that work appear here, whoever created them."
     },
@@ -179,7 +187,7 @@
       "intro": "These types connect people and departments in the org graph.",
       "name_en": "Name in English",
       "name_pt": "Name in Portuguese",
-      "name_hint": "Reads as a sentence: Ana \"manages\" Design",
+      "name_hint": "Reads as a sentence: Ana “manages” Design",
       "direction": "Direction",
       "directed": "One way",
       "undirected": "Both ways",
@@ -192,15 +200,15 @@
       },
       "builtin": "Built in",
       "create": "Create type",
-      "created": "The type \"{name}\" is created",
+      "created": "Type “{name}” created",
       "edit": "Edit relation type",
       "edit_name": "Edit {name}",
-      "saved": "The type \"{name}\" is saved",
+      "saved": "Type “{name}” saved",
       "delete": "Delete type",
-      "delete_title": "Delete \"{name}\"?",
+      "delete_title": "Delete “{name}”?",
       "delete_text": "The type disappears from the org graph editor. This cannot be undone.",
-      "deleted": "The type \"{name}\" is deleted",
-      "in_use_title": "\"{name}\" cannot be deleted"
+      "deleted": "Type “{name}” deleted",
+      "in_use_title": "“{name}” cannot be deleted"
     },
     "audit": {
       "intro": "Every change of data on the platform, newest first.",
@@ -235,7 +243,7 @@
         "proposal": "Proposal",
         "share_link": "Guest link",
         "user": "Account",
-        "organization": "Organisation",
+        "organization": "Organization",
         "repository": "Repository",
         "project": "Project",
         "department": "Department",
@@ -275,7 +283,7 @@
         "github_login": "GitHub login",
         "is_active": "Can sign in",
         "is_excluded": "Left out of the backlog",
-        "sync_started_at": "Synchronisation started",
+        "sync_started_at": "Sync started",
         "directed": "One way",
         "line_style": "Line",
         "parent": "Parent department",
@@ -313,7 +321,7 @@
       },
       "repeat": "New password once more",
       "change_password": "Change password",
-      "password_changed": "The password is changed",
+      "password_changed": "Password changed",
       "totp_title": "Two-factor sign-in",
       "on": "On",
       "off": "Off",
@@ -334,12 +342,12 @@
   "errors": {
     "title": "Something went wrong",
     "unexpected": "Something went wrong on our side. Try again in a minute.",
-    "offline": "No connection to the server. Check the network and try again.",
+    "offline": "No connection to the server. Check your connection and try again.",
     "missing_title": "Nothing here",
     "missing_page": "There is no page at this address.",
     "not_found": "It was deleted or never existed.",
     "not_signed_in": "Your session has ended. Sign in again.",
-    "forbidden": "You do not have the rights for this.",
+    "forbidden": "You do not have permission to do this.",
     "csrf_failed": "The page is out of date. Reload it and try again.",
     "not_implemented": "The server does not support this yet.",
     "cyrillic_not_allowed": "Cyrillic characters are not allowed",
@@ -359,7 +367,7 @@
     "already_exists": "This already exists.",
     "bad_credentials": "Wrong login or password",
     "totp_required": "Enter the code from the authenticator app",
-    "totp_invalid": "Wrong code. Check the clock on your phone and try the next one.",
+    "totp_invalid": "Wrong code. Check the clock on your phone and try the next code.",
     "code_invalid": "The code is wrong, used or older than 15 minutes.",
     "not_allowed": "No access. Contact an administrator.",
     "oauth_failed": "GitHub sign-in was interrupted. Try again.",
@@ -367,7 +375,7 @@
     "account_empty": "Enter a GitHub login or an e-mail",
     "own_account": "You cannot disable or delete your own account.",
     "in_use": "Relations of this type exist in the org graph. Delete them there or give them another type, then try again.",
-    "dates_reversed": "This day is earlier than the first one",
+    "dates_reversed": "The end date is before the start date",
     "wrong_password": "Wrong password",
     "passwords_differ": "The passwords are different",
     "string_too_long": "This text is too long",
@@ -377,7 +385,8 @@
     "imported_person": "GitHub members cannot be deleted: they come back with the next sync.",
     "form_too_fast": "The form was sent too quickly, so it looks like spam. Wait five seconds and send it again.",
     "task_required": "Describe the task to create.",
-    "conflict": "This task was changed in GitHub meanwhile. Reload it and try again.",
+    "already_decided": "Another administrator has already decided on this proposal. Reload the page to see the decision.",
+    "conflict": "This task has since been changed in GitHub. Reload it and try again.",
     "draft_not_supported": "Drafts have no such field in GitHub."
   },
   "backlog": {
@@ -471,7 +480,7 @@
     "change_status": "Change the status of “{title}”",
     "moved": "“{title}” is now in “{status}”",
     "returned": "“{title}” is back in “{status}”. {reason}",
-    "changed": "The status of “{title}” changed in GitHub meanwhile and is now “{status}”. You can move the card again."
+    "changed": "The status of “{title}” has since changed in GitHub and is now “{status}”. You can move the card again."
   },
   "graph": {
     "title": "Org graph",
@@ -551,7 +560,7 @@
       "hierarchy": "As a hierarchy",
       "force": "By relations"
     },
-    "undo": "Undo arranging",
+    "undo": "Undo layout",
     "edit_hint": "Drag nodes to move them, or select one and use the arrow keys. Drag the plus of a node to another node to connect the two.",
     "saving": {
       "waiting": "Saving positions",
@@ -560,19 +569,19 @@
     },
     "not_saved": "The new positions are not saved.",
     "save_again": "Save again",
-    "department_created": "The department \"{name}\" is created",
-    "department_saved": "The department \"{name}\" is saved",
-    "department_deleted": "The department \"{name}\" is deleted",
+    "department_created": "Department “{name}” created",
+    "department_saved": "Department “{name}” saved",
+    "department_deleted": "Department “{name}” deleted",
     "person_added": "{name} is on the graph now",
     "person_removed": "{name} is no longer on the graph",
-    "relation_created": "The relation is created",
-    "relation_saved": "The relation is saved",
-    "relation_deleted": "The relation is deleted",
-    "delete_department_title": "Delete the department \"{name}\"?",
+    "relation_created": "Relation created",
+    "relation_saved": "Relation saved",
+    "relation_deleted": "Relation deleted",
+    "delete_department_title": "Delete the department “{name}”?",
     "delete_department_text": "It disappears from the graph with its relations, and from the People cards. The cards themselves stay.",
     "children_move": {
-      "one": "Its nested department moves to \"{parent}\".",
-      "other": "Its {count} nested departments move to \"{parent}\"."
+      "one": "Its nested department moves to “{parent}”.",
+      "other": "Its {count} nested departments move to “{parent}”."
     },
     "children_to_top": {
       "one": "Its nested department moves to the top level.",
@@ -592,7 +601,7 @@
     "any_source": "Everyone",
     "sources": {
       "github": "GitHub member",
-      "manual": "Added by hand"
+      "manual": "Added manually"
     },
     "department": "Department",
     "any_department": "All departments",
@@ -601,7 +610,7 @@
       "other": "{count} people"
     },
     "empty_title": "No people yet",
-    "empty_text": "Members of the GitHub organisations appear after the first sync. An administrator can also add people by hand.",
+    "empty_text": "Members of the GitHub organizations appear after the first sync. An administrator can also add people manually.",
     "nobody_title": "Nobody found",
     "nobody_text": "Change the search or the filters.",
     "show_everyone": "Show everyone",
@@ -619,10 +628,10 @@
     "not_set": "Not set",
     "new": "New person",
     "create": "Add person",
-    "created": "{name} is in the directory now.",
+    "created": "{name} added to People",
     "edit_title": "Edit the card",
     "save": "Save changes",
-    "saved": "The card is saved.",
+    "saved": "Card saved",
     "change_name": "Change the name",
     "telegram_hint": "For example @ana_souza",
     "skills_hint": "Press Enter or type a comma after each skill.",
@@ -632,7 +641,7 @@
     "delete": "Delete person",
     "delete_title": "Delete {name}?",
     "delete_text": "The card, its task assignments and its place in the org graph will be deleted. This cannot be undone.",
-    "deleted": "{name} is deleted.",
+    "deleted": "{name} deleted",
     "link": {
       "open": "Link to GitHub",
       "title": "Link to a GitHub member",
@@ -641,7 +650,7 @@
       "login": "GitHub login",
       "hint": "As in the address of the profile, without @",
       "action": "Merge the cards",
-      "done": "The cards are merged: {name}."
+      "done": "Cards merged: {name}"
     },
     "tasks": "Open tasks",
     "no_tasks": "No open tasks.",
@@ -650,7 +659,8 @@
     "relations": "Relations in the org graph",
     "no_relations": "No relations yet.",
     "outgoing": "Outgoing",
-    "incoming": "Incoming"
+    "incoming": "Incoming",
+    "all_tasks": "See all tasks in the backlog"
   },
   "proposals": {
     "new": "New proposal",
@@ -703,7 +713,7 @@
     "all": "All proposals",
     "any": "Any",
     "filters": "Filters",
-    "filters_active": "Filters: {count}",
+    "filters_active": "Filters ({count})",
     "show": "Show proposals",
     "show_all": "Show all proposals",
     "none": "No proposals yet",
@@ -774,7 +784,7 @@
     "delete_draft_text": "A draft lives only in its project. Removing it from “{project}” deletes it for good.",
     "draft_deleted": "Draft deleted",
     "conflict": {
-      "title": "Changed in GitHub meanwhile",
+      "title": "Changed in GitHub in the meantime",
       "text": "Someone changed “{title}” in GitHub while you were editing. Nothing of yours is saved yet.",
       "also": "Also changed in GitHub: {fields}.",
       "github": "In GitHub now",

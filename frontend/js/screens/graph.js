@@ -54,6 +54,7 @@ export async function screen({ query, signal }) {
     filters.element, editor && [editor.element, editor.problem], body);
 
   function setView(changes) {
+    if (signal.aborted) return; // a late answer must not touch the address of the next page
     view = { ...view, ...changes };
     draw();
     // The router would treat a new address as a step to another page.

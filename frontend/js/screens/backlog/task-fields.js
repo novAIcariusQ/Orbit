@@ -63,8 +63,12 @@ function choiceField(card, { name, value, current, createChoice }) {
         if (await card.save({ [name]: chosen }, seen) === 'saved') toast(t('task.saved', { field: label() }));
       } catch (error) {
         showFailure(error);
+        editing.isSaving = false;
+        picker.element.inert = false;
+        return;
+      } finally {
+        element.removeAttribute('aria-busy');
       }
-      element.removeAttribute('aria-busy');
     }
     close();
   }
@@ -121,12 +125,14 @@ function milestoneField(card, loadOptions) {
   const control = h('select');
   const saved = () => card.task.milestone?.id ?? '';
   let milestones = [];
+  let offered = [];
 
   function draw() {
     const { milestone } = card.task;
     const isListed = !milestone || milestones.some(({ id }) => id === milestone.id);
-    const all = isListed ? milestones : [milestone, ...milestones];
-    fillSelect(control, 'task.no_milestone', all.map(({ id, title }) => ({ id, name: title })));
+    // The API lists open milestones only, and the task may have a closed one.
+    offered = isListed ? milestones : [milestone, ...milestones];
+    fillSelect(control, 'task.no_milestone', offered.map(({ id, title }) => ({ id, name: title })));
   }
 
   async function load() {
@@ -144,7 +150,7 @@ function milestoneField(card, loadOptions) {
   const sync = saveItself(card, control, {
     name: label,
     saved,
-    save: (value, seen) => card.save({ milestone: milestones.find(({ id }) => id === value) ?? null }, seen),
+    save: (value, seen) => card.save({ milestone: offered.find(({ id }) => id === value) ?? null }, seen),
   });
   card.onUpdate(() => {
     if (!hasOption(control, saved())) draw();
@@ -156,7 +162,16 @@ function milestoneField(card, loadOptions) {
 
 export function createTaskFields(card) {
   if (card.task.kind === 'draft') {
-    return { element: h('div', { class: 'task-side' }, projectsSection(card)), destroy() {} };
+    const { assignees } = card.task;
+    return {
+      element: h('div', { class: 'task-side' },
+        assignees.length > 0 && h('section', { class: 'task-section' },
+          h('h2', null, tr('task.fields')),
+          h('p', { class: 'label' }, tr('task.assignees')),
+          h('div', { class: 'task-values' }, personValues(card.task))),
+        projectsSection(card)),
+      destroy() {},
+    };
   }
   const choices = [labelsField(card, card.loadOptions), assigneesField(card)];
   return {

@@ -71,8 +71,10 @@ export function createEditor({ canvas, getModel, refresh, select }) {
   }
 
   function undo() {
-    canvas.place(undoPositions);
-    moved(undoPositions);
+    // Somebody else may have deleted a node since.
+    const positions = undoPositions.filter(({ id }) => getModel().nodesById.has(id));
+    canvas.place(positions);
+    moved(positions);
     arrangeButton.focus();
   }
 

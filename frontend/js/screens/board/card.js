@@ -24,5 +24,5 @@ export function createCard(task, column, menuItems) {
     h('div', { class: 'chips' }, task.state === 'closed' && stateBadge(task), labelBadges(task)),
     task.assignees.length > 0 && h('ul', { class: 'board-card-people' },
       task.assignees.map((person) => h('li', null, avatar(person), h('span', null, person.name)))));
-  return { id: task.item_id, title: task.title, element, menu, column, saved: column, position: 0 };
+  return { id: task.item_id, taskId: task.id, title: task.title, element, menu, column, saved: column, position: 0 };
 }

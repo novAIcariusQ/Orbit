@@ -2,7 +2,7 @@
 
 import { setLocale } from './lib/i18n.js';
 import { addRoute, startRouter } from './lib/router.js';
-import { applyInitialLocale, loadSession } from './lib/session.js';
+import { applyLocale, loadSession } from './lib/session.js';
 import { installAnnouncer } from './ui/announcer.js';
 import { installCyrillicBan } from './ui/cyrillic-ban.js';
 import { installShell } from './ui/shell.js';
@@ -40,7 +40,7 @@ addRoute('/admin/:tab', admin, { access: 'admin', section: 'admin' });
 async function start() {
   try {
     await loadSession();
-    await applyInitialLocale();
+    await applyLocale();
   } catch (error) {
     await setLocale('en');
     document.body.replaceChildren(errorState(error, () => location.reload()));

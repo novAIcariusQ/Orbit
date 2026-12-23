@@ -13,6 +13,8 @@ const withNoStatus = (rows) =>
     ? rows
     : [{ option_id: null, name: null, cards: { items: [], total: 0 } }, ...rows]);
 
+const places = new Map(); // how far each board was scrolled, by project
+
 export function createBoard({ project, status_field_id: fieldId, columns: rows }, signal) {
   const cards = new Map();
   const findColumn = (optionId) => columns.find(({ id }) => id === optionId);
@@ -32,6 +34,10 @@ export function createBoard({ project, status_field_id: fieldId, columns: rows }
   const columns = withNoStatus(rows).map((row) =>
     createColumn(row, { path: `/projects/${project.id}/board/column`, addCards, signal }));
   const element = h('div', { class: 'board' }, columns.map((column) => column.element));
+  // On a phone one column fills the screen: Back from a task returns to the same one.
+  element.addEventListener('scroll', () => { if (!signal.aborted) places.set(project.id, element.scrollLeft); }, { passive: true });
+  const place = places.get(project.id);
+  if (place) requestAnimationFrame(() => { element.scrollLeft = place; });
   enableDragging(element, {
     cardOf: (node) => cards.get(node.dataset.item),
     columnOf: (node) => columns.find((column) => column.element.contains(node)),
