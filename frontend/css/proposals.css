@@ -1,1 +1,222 @@
-/* placeholder */
+/* Proposals: the public form, the status page, the queue and the review. */
+
+/* Strangers send titles and names without a single space: break them anywhere. */
+main:has(.proposal-page) h1,
+.proposal-page .facts dd,
+.proposal-link,
+.proposal-author {
+  overflow-wrap: anywhere;
+}
+
+.proposal-page {
+  display: grid;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.proposal-page > .panel {
+  min-width: 0;
+  margin: 0;
+}
+
+/* Form */
+
+.type-cards {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.type-cards legend {
+  margin-bottom: 5px;
+  padding: 0;
+}
+
+.type-card {
+  display: flex;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px;
+  border: 2px solid var(--rule);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.type-card:hover {
+  background: var(--wash);
+}
+
+.type-card:has(:checked) {
+  border-color: var(--ink);
+  background: var(--wash-strong);
+}
+
+.type-card > span {
+  display: grid;
+  align-content: start;
+}
+
+.type-card:has(:checked) .field-hint {
+  color: var(--ink);
+}
+
+@media (width >= 768px) {
+  .type-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Off screen, not hidden: some bots skip fields they can tell are hidden. */
+.proposal-trap {
+  position: absolute;
+  left: -10000px;
+}
+
+.long-text-preview {
+  min-height: 200px;
+  padding: 10px 12px;
+  border: 2px dashed var(--rule);
+  border-radius: var(--radius);
+}
+
+.long-text-counter {
+  text-align: right;
+}
+
+.long-text-counter.is-over {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.proposal-sent:focus {
+  outline: none;
+}
+
+.proposal-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.proposal-address input {
+  flex: 1 1 260px;
+}
+
+/* Marks and history */
+
+.proposal-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.proposal-marks time {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.proposal-history > li {
+  display: grid;
+  gap: 8px;
+}
+
+.proposal-history > li + li {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: var(--line);
+}
+
+/* Queue */
+
+.proposal-filters {
+  display: grid;
+  gap: var(--gap);
+}
+
+.proposal-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.proposal-list[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.proposal-link {
+  font-weight: 700;
+}
+
+@media (width < 768px) {
+  .proposal-page > .proposal-filters {
+    display: none;
+  }
+
+  .proposal-filters-open {
+    justify-self: start;
+  }
+
+  .proposal-link,
+  .proposal-page .facts a {
+    display: inline-block;
+    padding-block: 11px;
+  }
+
+  /* A larger target that leaves the row where it is. */
+  .proposal-page .facts a {
+    margin-block: -11px;
+  }
+
+  .long-text-preview,
+  .long-text-modes .button {
+    min-height: 44px;
+  }
+}
+
+@media (width >= 768px) {
+  .proposal-filters-open {
+    display: none;
+  }
+
+  .proposal-filters {
+    grid-template-columns: repeat(2, minmax(0, 220px));
+  }
+}
+
+/* Review */
+
+.proposal-review {
+  display: grid;
+  gap: var(--gap);
+}
+
+.proposal-review > .panel {
+  align-self: start;
+  min-width: 0;
+  margin: 0;
+}
+
+/* Three buttons do not fit into one row of a narrow panel. */
+@media (width < 768px) or (width >= 1024px) {
+  .proposal-review .actions .button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (width >= 1024px) {
+  .proposal-review {
+    grid-template: "text decision" auto "history decision" 1fr / minmax(0, 1fr) 400px;
+    gap: var(--gap) 24px;
+  }
+
+  .proposal-review > .panel:nth-child(2) {
+    grid-area: decision;
+  }
+
+  .proposal-review > .panel:last-child {
+    grid-area: history;
+  }
+}
