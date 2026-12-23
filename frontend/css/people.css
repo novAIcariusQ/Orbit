@@ -1,1 +1,172 @@
-/* placeholder */
+/* The people directory and the card of one person. */
+
+.people,
+.people-results {
+  display: grid;
+  gap: var(--gap);
+}
+
+.people-results {
+  min-width: 0;
+}
+
+.people-results[aria-busy="true"] {
+  opacity: 0.5;
+}
+
+.people-count {
+  font-size: var(--text-small);
+}
+
+.people-filters {
+  display: grid;
+  gap: 12px var(--gap);
+}
+
+.people-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px var(--gap);
+}
+
+.people-drawer {
+  display: none;
+}
+
+.person-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* The initials in the frame of the avatar stay without a line. */
+.person-link > :last-child {
+  text-decoration: underline;
+}
+
+.person-link:hover > :last-child {
+  text-decoration-thickness: 2px;
+}
+
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+@media (width >= 1024px) {
+  .people-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .people-table td {
+    vertical-align: middle;
+  }
+}
+
+@media (768px <= width < 1024px) {
+  .people-table tbody {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .people-table tr + tr {
+    margin-top: 0;
+  }
+}
+
+@media (width < 768px) {
+  .people-selects {
+    display: none;
+  }
+
+  .people-drawer {
+    display: flex;
+  }
+
+  .person-link {
+    min-height: 44px;
+  }
+
+  .person-form .chip-remove {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* The card */
+
+.person {
+  display: grid;
+  gap: var(--gap);
+}
+
+.person > .panel {
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+}
+
+.person-marks,
+.person-task-marks,
+.person-relation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.person-marks .avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 1.25rem;
+}
+
+.person-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+}
+
+.person-facts dd {
+  overflow-wrap: anywhere;
+}
+
+.person-facts .muted {
+  font-weight: 400;
+}
+
+.person-list > li + li {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: var(--line);
+}
+
+.person-task-marks {
+  margin-top: 4px;
+  font-size: var(--text-small);
+}
+
+.person-name .button {
+  justify-self: start;
+}
+
+@media (width >= 1024px) {
+  .person {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .person-card {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 768px) {
+  .person-facts a,
+  .person-list a {
+    display: inline-block;
+    padding-block: 11px;
+  }
+}
