@@ -1,6 +1,7 @@
 """Fail when a file in the repository contains Cyrillic characters.
 
-The repository is ASCII-only by decision; Latin accents (pt.json) stay allowed.
+The repository is ASCII-only by decision; Latin accents (pt.json) stay allowed, and
+so does the Russian guide for the team, docs/guide-ru.md.
 The Cyrillic definition is shared with the runtime guard in app/core/text.py, so
 the check and the server-side ban can never drift apart.
 
@@ -34,6 +35,8 @@ SKIP_DIRS = {
     ".mypy_cache",
 }
 
+SKIP_FILES = {ROOT / "docs" / "guide-ru.md"}
+
 SKIP_SUFFIXES = {
     ".png",
     ".jpg",
@@ -65,7 +68,7 @@ def _iter_files(target: Path) -> Iterator[Path]:
             continue
         if any(part in SKIP_DIRS for part in path.parts):
             continue
-        if path.suffix.lower() in SKIP_SUFFIXES:
+        if path in SKIP_FILES or path.suffix.lower() in SKIP_SUFFIXES:
             continue
         yield path
 
