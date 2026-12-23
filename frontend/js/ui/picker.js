@@ -6,6 +6,7 @@
 //     search: async (text) => [{ id, text, badge }],   // called on focus with ''
 //     isSingle: false,
 //     isRequired: false,          // the form around it refuses an empty choice
+//     isOptional: false,          // the label says so; for forms, not for filters
 //     onChange: (items) => {},
 //   });
 //   picker.element, picker.items, picker.ids
@@ -13,30 +14,36 @@
 import { debounce, h, uniqueId } from '../lib/dom.js';
 import { t, tr } from '../lib/i18n.js';
 import { announce } from './announcer.js';
+import { field } from './form.js';
 import { placeNear } from './placement.js';
 
 const SEARCH_DELAY = 200;
 
 export function createPicker({
-  label, hint, selected = [], search, isSingle = false, isRequired = false, onChange = () => {},
+  label, hint, selected = [], search, isSingle = false, isRequired = false, isOptional = false,
+  onChange = () => {},
 }) {
   let items = [...selected];
   let options = [];
   let active = -1;
   let searches = 0;
   let isOpen = false;
+  let following;
 
   const id = uniqueId('picker');
   const chips = h('ul', { class: 'chips' });
-  const list = h('ul', { class: 'picker-list', id: `${id}-list`, role: 'listbox', 'aria-label': label, popover: 'manual' });
+  const list = h('ul', {
+    class: 'picker-list', id: `${id}-list`, role: 'listbox', 'aria-label': label, popover: 'manual',
+    // A list that scrolls would otherwise take the focus on Tab, close and lose it.
+    tabindex: '-1',
+  });
   const input = h('input', {
     id, type: 'text', role: 'combobox', autocomplete: 'off', placeholder: tr('common.search'),
     'aria-expanded': 'false', 'aria-autocomplete': 'list', 'aria-controls': `${id}-list`,
     'aria-required': isRequired ? 'true' : null,
   });
-  const element = h('div', { class: 'field picker' },
-    h('label', { for: id }, label), hint && h('p', { class: 'field-hint' }, hint), chips,
-    input, list);
+  const element = field({ label, hint, control: input, body: [chips, input, list], isOptional });
+  element.classList.add('picker');
 
   const isChosen = (option) => items.some((item) => item.id === option.id);
 
@@ -63,11 +70,15 @@ export function createPicker({
   }
 
   function choose(option) {
+    const wasFiltered = input.value !== '';
+    input.value = '';
     if (isSingle) {
       change([option]);
       close();
-    } else change(isChosen(option) ? items.filter((item) => item.id !== option.id) : [...items, option]);
-    input.value = '';
+      return;
+    }
+    change(isChosen(option) ? items.filter((item) => item.id !== option.id) : [...items, option]);
+    if (wasFiltered) open();
   }
 
   function drawOptions() {
@@ -80,11 +91,15 @@ export function createPicker({
       onpointerdown: (event) => event.preventDefault(),
       onclick: () => choose(option),
     }, option.text, option.badge && h('span', { class: 'badge' }, option.badge))));
-    if (!options.length) list.append(h('li', { class: 'picker-empty' }, tr('common.nothing_found')));
+    if (!options.length) {
+      list.append(h('li', {
+        class: 'picker-empty', role: 'option', 'aria-disabled': 'true', 'aria-selected': 'false',
+      }, tr('common.nothing_found')));
+    }
     if (active >= 0) input.setAttribute('aria-activedescendant', `${id}-${active}`);
     else input.removeAttribute('aria-activedescendant');
-    list.children[active]?.scrollIntoView({ block: 'nearest' });
     place();
+    list.children[active]?.scrollIntoView({ block: 'nearest' });
   }
 
   function place() {
@@ -97,15 +112,22 @@ export function createPicker({
     placeNear(list, input);
   }
 
+  // The list lies above the page: it does not scroll with it or make way for a keyboard.
+  function followInput() {
+    following = new AbortController();
+    const { signal } = following;
+    addEventListener('scroll', ({ target }) => { if (target !== list) place(); }, { capture: true, passive: true, signal });
+    for (const name of ['resize', 'scroll']) visualViewport.addEventListener(name, place, { signal });
+  }
+
   function setOpen(next) {
     if (isOpen === next) return;
     isOpen = next;
     // A list that left the page with its form has closed by itself.
     if (list.isConnected) list.togglePopover(next);
     input.setAttribute('aria-expanded', String(next));
-    // The list lies above the page and does not scroll with it.
-    if (next) addEventListener('scroll', place, { capture: true, passive: true });
-    else removeEventListener('scroll', place, { capture: true });
+    if (next) followInput();
+    else following.abort();
   }
 
   async function open() {

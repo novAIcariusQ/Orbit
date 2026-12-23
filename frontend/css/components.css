@@ -220,12 +220,6 @@ input:is([type="checkbox"], [type="radio"]) {
   white-space: pre;
 }
 
-@media (width < 768px) {
-  .marks {
-    font-size: 1rem;
-  }
-}
-
 .marks mark {
   background: #cfcfcf;
   color: transparent;
@@ -263,8 +257,14 @@ input:is([type="checkbox"], [type="radio"]) {
   cursor: pointer;
 }
 
-.picker-list li:is(:hover, .is-active) {
+.picker-list li:hover {
   background: var(--wash-strong);
+}
+
+/* What Enter takes: grey alone is too faint and belongs to the mouse. */
+.picker-list .is-active {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
 }
 
 .picker-list [aria-selected="true"]::before {

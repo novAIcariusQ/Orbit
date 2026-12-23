@@ -363,3 +363,10 @@
     justify-items: start;
   }
 }
+
+/* A phone held sideways: leave room beside the canvas to scroll the page. */
+@media (height < 500px) {
+  .graph {
+    --graph-height: 60svh;
+  }
+}

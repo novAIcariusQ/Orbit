@@ -114,6 +114,10 @@ main {
   color: var(--paper);
 }
 
+main:focus {
+  outline: none;
+}
+
 main {
   padding-block: 24px 48px;
 }
@@ -167,6 +171,13 @@ main {
     justify-self: start;
     max-width: 100%;
     text-align: left;
+  }
+
+  .meta-account > a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .language {

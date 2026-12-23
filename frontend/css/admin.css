@@ -118,7 +118,7 @@
   height: 22px;
   margin: 0;
   border: var(--frame);
-  border-radius: 11px;
+  border-radius: var(--radius);
   background: var(--paper);
   appearance: none;
   cursor: pointer;
@@ -129,7 +129,7 @@
   width: 0;
   margin: 3px;
   border: 6px solid var(--ink);
-  border-radius: 6px;
+  border-radius: 2px;
   content: "";
 }
 
@@ -319,6 +319,7 @@
   .admin-table td > a {
     display: inline-block;
     padding-block: 11px;
+    overflow-wrap: anywhere;
   }
 
   .admin-intro .actions {

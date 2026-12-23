@@ -168,5 +168,6 @@
   .person-list a {
     display: inline-block;
     padding-block: 11px;
+    overflow-wrap: anywhere;
   }
 }
