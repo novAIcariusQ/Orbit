@@ -38,6 +38,8 @@ export const hasText = (key) => lookup(current, key) !== undefined;
 
 // Plural texts are objects such as {"one": "{count} task", "other": "{count} tasks"}.
 export function t(key, params = {}) {
+  // Parts of the page are built before the texts arrive; they refresh when they do.
+  if (!dictionaries[current]) return '';
   let text = lookup(current, key);
   if (text && typeof text === 'object') {
     text = text[new Intl.PluralRules(current).select(params.count)] ?? text.other;
