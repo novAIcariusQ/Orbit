@@ -1,1 +1,311 @@
-/* placeholder */
+/* The task list, its filters and the form for a new task. */
+
+/* The form */
+
+.task-form-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  align-items: start;
+  gap: var(--gap);
+}
+
+.task-form .markdown-preview {
+  min-height: 160px;
+  padding: 8px 10px;
+  border: var(--line);
+  border-radius: var(--radius);
+}
+
+/* The filters */
+
+.backlog,
+.backlog-filters,
+.backlog-list {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.backlog-search {
+  display: grid;
+  grid-template-columns: 1fr 160px;
+  gap: 12px;
+}
+
+.backlog-pickers {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* The row of active filters below shows the same choices with their names. */
+.backlog-pickers .chips {
+  display: none;
+}
+
+/* Names are longer than these narrow fields. */
+.backlog-pickers .picker-list {
+  min-width: 280px;
+}
+
+.backlog-active {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backlog-active:empty,
+.backlog-drawer-button {
+  display: none;
+}
+
+.backlog-drawer {
+  display: grid;
+  gap: var(--gap);
+}
+
+.backlog-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px var(--gap);
+}
+
+.backlog-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+/* The list */
+
+.backlog-results {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.backlog-results[aria-busy="true"] {
+  opacity: 0.5;
+}
+
+.task-table tr {
+  position: relative;
+}
+
+.task-table td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.task-title a {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* The whole row opens the task. */
+.task-title a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.task-title a:focus-visible {
+  outline: none;
+}
+
+.task-title a:focus-visible::after {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+.task-table tr:hover .task-title a {
+  text-decoration: underline;
+}
+
+.task-table tbody tr:has([aria-current]) {
+  background: var(--wash-strong);
+}
+
+.task-place {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.task-place .badge {
+  margin-left: 6px;
+}
+
+.task-table td > .badge {
+  margin-right: 4px;
+}
+
+.task-table th {
+  vertical-align: middle;
+}
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sort-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sort-button::after {
+  width: 1em;
+  content: "";
+}
+
+[aria-sort="ascending"] .sort-button::after {
+  content: "\2191";
+}
+
+[aria-sort="descending"] .sort-button::after {
+  content: "\2193";
+}
+
+/* The open task */
+
+.task-page {
+  display: grid;
+  gap: var(--gap);
+}
+
+.task-page > .button {
+  justify-self: start;
+}
+
+.task-panel {
+  position: sticky;
+  top: 8px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--frame);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.task-panel:focus {
+  outline: none;
+}
+
+.task-panel-header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 8px 8px 8px 20px;
+  border-bottom: var(--frame);
+  background: var(--paper);
+}
+
+.task-panel-header h2 {
+  min-width: 0;
+  padding-block: 11px;
+  overflow-wrap: anywhere;
+}
+
+.task-panel-body {
+  padding: 20px;
+}
+
+@media (width >= 1024px) {
+  .backlog-columns:has(> .task-panel:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 480px;
+    align-items: start;
+    gap: var(--gap);
+  }
+
+  .task-title {
+    width: 42%;
+  }
+
+  .task-table :is(td, th):not(.task-title, .task-labels) {
+    white-space: nowrap;
+  }
+
+  .task-table td:is(.task-assignees, .task-milestone) {
+    min-width: 110px;
+    white-space: normal;
+  }
+}
+
+/* Next to an open task the list keeps what tells the tasks apart. */
+@container (width < 860px) {
+  @media (width >= 1024px) {
+    .task-table :is(.task-labels, .task-assignees, .task-milestone) {
+      display: none;
+    }
+
+    .task-title {
+      width: auto;
+    }
+  }
+}
+
+@media (width < 1024px) {
+  .backlog-pickers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .task-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 16px;
+  }
+
+  .task-table .task-title {
+    flex: 1 0 100%;
+  }
+}
+
+@media (768px <= width < 1024px) {
+  .task-table tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .task-table tr {
+    align-content: start;
+  }
+
+  .task-table tr + tr {
+    margin-top: 0;
+  }
+}
+
+@media (width < 768px) {
+  .backlog-search {
+    grid-template-columns: 1fr;
+  }
+
+  .backlog-search > :last-child,
+  .backlog-pickers {
+    display: none;
+  }
+
+  .backlog-drawer-button {
+    display: flex;
+  }
+}
