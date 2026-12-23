@@ -22,8 +22,14 @@ from app.services.base import Service
 
 class ProposalService(Service):
     async def open_form(self) -> ProposalForm:
-        """Sign the current time so `submit` can tell how long the form was open."""
-        raise not_implemented("ProposalService.open_form")
+        """Sign the current time so `submit` can tell how long the form was open.
+
+        The signed token lives in `app.security.antispam`; `submit` verifies it
+        there together with the honeypot and the per-IP limit.
+        """
+        from app.security import antispam
+
+        return ProposalForm(form_token=antispam.make_form_token())
 
     async def submit(self, data: ProposalCreate, client_ip: str) -> ProposalCreated:
         """Store the proposal and mail the status link when an address was given.

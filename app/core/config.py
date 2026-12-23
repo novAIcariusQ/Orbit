@@ -35,7 +35,8 @@ class Settings(BaseSettings):
     session_cookie_name: str = "orbit_session"
     session_ttl_days: int = 14
     admin_session_ttl_hours: int = 12
-    # The key format is decided in stage 3 (GitHub token encryption).
+    # Fernet key (urlsafe base64 of 32 bytes) for GitHub OAuth tokens.
+    # Generate with: python -m app.cli generate-secrets
     token_encryption_key: str = ""
 
     # --- GitHub App ---
@@ -85,6 +86,7 @@ class Settings(BaseSettings):
         """Names of required values that are still empty (used by the CLI)."""
         required = {
             "SECRET_KEY": self.secret_key,
+            "TOKEN_ENCRYPTION_KEY": self.token_encryption_key,
             "GITHUB_APP_ID": self.github_app_id,
             "GITHUB_WEBHOOK_SECRET": self.github_webhook_secret,
             "GITHUB_CLIENT_ID": self.github_client_id,
