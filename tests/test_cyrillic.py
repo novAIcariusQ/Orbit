@@ -14,7 +14,7 @@ import pytest
 from fastapi import FastAPI, Request
 
 from app.core.text import contains_cyrillic, first_cyrillic_field, first_cyrillic_form_field
-from app.middleware.cyrillic import CyrillicGuardMiddleware
+from app.middleware.cyrillic import BODY_CHECK_LIMIT, CyrillicGuardMiddleware
 
 CYRILLIC = "\u043f\u0440\u0438\u0432\u0435\u0442"
 ACCENTED_LATIN = "S\u00e3o Paulo, \u00e7\u00e3o, \u00e9"
@@ -122,6 +122,34 @@ async def test_bare_string_body_is_reported_as_body(guarded_client: httpx.AsyncC
 
     assert response.status_code == 422
     assert response.json()["field"] == "body"
+
+
+@pytest.mark.parametrize(
+    ("content_type", "encoding"),
+    [
+        (None, "utf-8"),
+        ("application/vnd.github+json", "utf-8"),
+        ("application/json", "utf-16"),
+    ],
+)
+async def test_every_json_form_fastapi_accepts_is_guarded(
+    guarded_client: httpx.AsyncClient, content_type: str | None, encoding: str
+) -> None:
+    body = json.dumps({"title": CYRILLIC}, ensure_ascii=False).encode(encoding)
+    headers = {"content-type": content_type} if content_type else {}
+
+    response = await guarded_client.post("/echo", content=body, headers=headers)
+
+    assert response.status_code == 422
+    assert response.json()["field"] == "title"
+
+
+async def test_body_too_large_to_inspect_is_refused(guarded_client: httpx.AsyncClient) -> None:
+    body = {"padding": "a" * BODY_CHECK_LIMIT, "title": CYRILLIC}
+
+    response = await guarded_client.post("/echo", json=body)
+
+    assert response.status_code == 413
 
 
 async def test_webhook_prefix_is_exempt(guarded_client: httpx.AsyncClient) -> None:

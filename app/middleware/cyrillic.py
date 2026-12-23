@@ -15,6 +15,10 @@ Two details make this middleware delicate:
 
 For inspected requests the body is read once, checked, and replayed to the
 application as if nothing had happened.
+
+The guard must recognise JSON at least as generously as FastAPI does, or a request
+could slip past it: FastAPI also parses `application/*+json`, a body without any
+Content-Type, and UTF-16. A body too large to inspect is refused, not waved through.
 """
 
 from __future__ import annotations
@@ -26,7 +30,6 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.text import first_cyrillic_field, first_cyrillic_form_field
 
-JSON_CONTENT_TYPE = "application/json"
 FORM_CONTENT_TYPES = ("application/x-www-form-urlencoded",)
 BODY_CHECK_LIMIT = 8 * 1024 * 1024
 
@@ -50,8 +53,13 @@ class CyrillicGuardMiddleware:
             return
 
         content_type = self._content_type(scope)
-        if content_type == JSON_CONTENT_TYPE or content_type in FORM_CONTENT_TYPES:
+        if _is_json(content_type) or content_type in FORM_CONTENT_TYPES:
             body, messages = await self._read_body(receive)
+            if len(body) > BODY_CHECK_LIMIT:
+                await self._send_json(
+                    send, 413, {"detail": "Request body is too large", "code": "body_too_large"}
+                )
+                return
             field = self._first_bad_field(body, content_type)
             if field is not None:
                 await self._reject(send, field)
@@ -81,45 +89,44 @@ class CyrillicGuardMiddleware:
             if message["type"] != "http.request":
                 break
             body += message.get("body", b"")
-            if not message.get("more_body", False):
+            if not message.get("more_body", False) or len(body) > BODY_CHECK_LIMIT:
                 break
 
         return body, messages
 
-    def _first_bad_field(self, body: bytes, content_type: str) -> str | None:
-        if not body or len(body) > BODY_CHECK_LIMIT:
+    @staticmethod
+    def _first_bad_field(body: bytes, content_type: str) -> str | None:
+        if not body:
             return None
 
         try:
-            text = body.decode("utf-8")
-        except UnicodeDecodeError:
+            if _is_json(content_type):
+                # Bytes, not text: json.loads detects UTF-16 and UTF-32 like FastAPI does.
+                return first_cyrillic_field(json.loads(body))
+            return first_cyrillic_form_field(parse_qs(body.decode("utf-8")))
+        except ValueError:
+            # Malformed JSON or text is FastAPI's problem, not this middleware's.
             return None
 
-        if content_type == JSON_CONTENT_TYPE:
-            try:
-                payload = json.loads(text)
-            except json.JSONDecodeError:
-                # Malformed JSON is FastAPI's problem, not this middleware's.
-                return None
-            return first_cyrillic_field(payload)
-
-        return first_cyrillic_form_field(parse_qs(text))
-
-    @staticmethod
-    async def _reject(send: Send, field: str | None) -> None:
-        payload = json.dumps(
+    async def _reject(self, send: Send, field: str | None) -> None:
+        await self._send_json(
+            send,
+            422,
             {
                 "detail": "Cyrillic characters are not allowed",
                 "code": "cyrillic_not_allowed",
                 # A bare string body has an empty path: name it explicitly.
                 "field": field or "body",
-            }
-        ).encode("utf-8")
+            },
+        )
 
+    @staticmethod
+    async def _send_json(send: Send, status: int, content: dict[str, str]) -> None:
+        payload = json.dumps(content).encode("utf-8")
         await send(
             {
                 "type": "http.response.start",
-                "status": 422,
+                "status": status,
                 "headers": [
                     (b"content-type", b"application/json"),
                     (b"content-length", str(len(payload)).encode("ascii")),
@@ -127,6 +134,12 @@ class CyrillicGuardMiddleware:
             }
         )
         await send({"type": "http.response.body", "body": payload})
+
+
+def _is_json(content_type: str) -> bool:
+    return content_type in ("", "application/json") or (
+        content_type.startswith("application/") and content_type.endswith("+json")
+    )
 
 
 def _replay(body: bytes, messages: list[Message], receive: Receive) -> Receive:
