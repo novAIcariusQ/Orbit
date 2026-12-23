@@ -14,9 +14,9 @@ protected, how HTTPS works, how backups are made and restored, and who owns what
 | `worker` | ARQ: GitHub webhooks, the 15-minute sync, retries |
 | `backup` | daily `pg_dump` into the `./backups` directory |
 
-The API and the database are published on `127.0.0.1` only: public traffic goes
-through the proxy over HTTPS, and the loopback ports exist for local tools such as
-`psql` and `alembic`.
+The API, the database and Redis are published on `127.0.0.1` only: public traffic
+goes through the proxy over HTTPS, and the loopback ports exist for local tools
+such as `psql`, `redis-cli`, `alembic` and the acceptance tests.
 
 ## Security perimeter
 
