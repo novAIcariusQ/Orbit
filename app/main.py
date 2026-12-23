@@ -2,7 +2,7 @@
 
 Only the service endpoints /healthz and /readyz live here; docker-compose and CI
 call them. The business API is in app/api/ (routes and schemas) and app/services/
-(logic).
+(logic). The interface is served by app/web.py from frontend/.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from app.core.logging import setup_logging
 from app.core.redis import ping_redis
 from app.db.session import ping_database
 from app.middleware.cyrillic import CyrillicGuardMiddleware
+from app.web import install_frontend
 
 log = logging.getLogger("orbit")
 settings = get_settings()
@@ -79,3 +80,6 @@ async def readyz(response: Response) -> dict[str, object]:
     if not ok:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return {"status": "ok" if ok else "degraded", "checks": checks}
+
+
+install_frontend(app)
