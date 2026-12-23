@@ -109,3 +109,24 @@ jobs:
         run: docker compose config -q
       - name: Build the image
         run: docker compose build api
+
+  # ---------- frontend logic and translations ----------
+  frontend:
+    name: Frontend (node --test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the repository tarball
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -fsSL --retry 3 -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -o "${RUNNER_TEMP}/repo.tar.gz" \
+            "https://codeload.github.com/${REPOSITORY}/tar.gz/${COMMIT}"
+          tar -xzf "${RUNNER_TEMP}/repo.tar.gz" -C "${GITHUB_WORKSPACE}" --strip-components=1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test
+        working-directory: frontend

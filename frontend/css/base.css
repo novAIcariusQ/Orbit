@@ -1,0 +1,143 @@
+/* Tokens, reset and text. The look follows aquarium-gazette: black on white, 2px
+   frames, no shadows, no gradients, no accent colour. */
+
+:root {
+  --ink: #1a1a1a;
+  --paper: #ffffff;
+  --wash: #f7f7f7;
+  --wash-strong: #ebebeb;
+  --muted: #666666; /* the specified #777777 misses WCAG AA on white: 4.48 to 1 */
+  --rule: #cccccc;
+
+  --frame: 2px solid var(--ink);
+  --line: 1px solid var(--rule);
+  --radius: 3px;
+
+  --text-small: 0.8125rem;
+  --text: 0.9375rem;
+  --text-large: 1.25rem;
+
+  --gap: 16px;
+  --page: 1280px;
+  --edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --tabs-height: 0px;
+
+  color: var(--ink);
+  background: var(--paper);
+  font: var(--text) / 1.5 Arial, Helvetica, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  min-height: 100svh;
+  padding-bottom: calc(var(--tabs-height) + env(safe-area-inset-bottom));
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 1.625rem;
+  letter-spacing: 0.04em;
+}
+
+h2 {
+  font-size: 1.0625rem;
+  letter-spacing: 0.05em;
+}
+
+h3 {
+  font-size: var(--text-small);
+  letter-spacing: 0.06em;
+}
+
+h1:focus {
+  outline: none;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea,
+button {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+img {
+  max-width: 100%;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+time {
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+@media (width < 768px) {
+  :root {
+    --tabs-height: 57px;
+  }
+
+  /* Below 16px iOS zooms the page when a field gets the focus. */
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

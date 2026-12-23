@@ -1,0 +1,661 @@
+/* Parts shared by several screens. */
+
+/* Buttons */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 18px;
+  border: var(--frame);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--wash-strong);
+}
+
+.button-primary,
+.button[aria-pressed="true"],
+.button[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.button-primary:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+  border-color: var(--rule);
+  background: var(--wash);
+  color: var(--muted);
+  cursor: default;
+}
+
+.button-small {
+  min-height: 32px;
+  padding: 2px 10px;
+}
+
+.icon-button,
+.link-button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.icon-button {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.link-button {
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* A row of buttons where one is chosen: list or board, preview or text. */
+.switch {
+  display: flex;
+}
+
+.switch .button {
+  border-radius: 0;
+}
+
+.switch .button + .button {
+  border-left: 0;
+}
+
+/* Forms */
+
+.form {
+  display: grid;
+  gap: var(--gap);
+}
+
+.form .actions {
+  justify-content: flex-end;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.field > label,
+.field > .label,
+legend {
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.optional,
+.field-hint {
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: var(--frame);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+textarea {
+  resize: vertical;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+[aria-invalid="true"] {
+  border-style: dashed !important;
+  background: var(--wash) !important;
+}
+
+.field-problem,
+.form-error {
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.field-problem::before,
+.form-error::before {
+  content: "! ";
+}
+
+.form-error {
+  padding: 10px 12px;
+  border: var(--frame);
+  background: var(--wash-strong);
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+input:is([type="checkbox"], [type="radio"]) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+/* Imported Cyrillic: the layer repeats the text of the transparent field above it. */
+.marks-frame {
+  display: grid;
+}
+
+.marks-frame > * {
+  grid-area: 1 / 1;
+}
+
+.marks-frame > :is(input, textarea) {
+  background: transparent;
+  scrollbar-gutter: stable;
+}
+
+.marks {
+  min-width: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  color: transparent;
+  white-space: pre-wrap;
+  scrollbar-gutter: stable;
+}
+
+.marks:has(+ textarea) {
+  contain: size;
+}
+
+.marks:has(+ input) {
+  display: flex;
+  align-items: center;
+  white-space: pre;
+}
+
+@media (width < 768px) {
+  .marks {
+    font-size: 1rem;
+  }
+}
+
+.marks mark {
+  background: #cfcfcf;
+  color: transparent;
+}
+
+.marks-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+/* Picker */
+
+.picker-box {
+  position: relative;
+}
+
+.picker-list {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% - 2px) 0 auto;
+  max-height: 264px;
+  overflow-y: auto;
+  border: var(--frame);
+  background: var(--paper);
+}
+
+.picker-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.picker-list li:is(:hover, .is-active) {
+  background: var(--wash-strong);
+}
+
+.picker-list [aria-selected="true"]::before {
+  content: "\2713";
+}
+
+.picker-list .picker-empty {
+  color: var(--muted);
+  cursor: default;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips:empty {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding-left: 8px;
+  border: var(--frame);
+  border-radius: var(--radius);
+  font-size: var(--text-small);
+}
+
+.chip-remove {
+  min-width: 32px;
+  min-height: 30px;
+  border: 0;
+  background: none;
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Marks in a text: a status is told apart by fill, never by colour alone. */
+
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.badge-solid {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.badge-faint {
+  border-color: var(--rule);
+  background: var(--wash);
+}
+
+.avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--frame);
+  border-radius: var(--radius);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  object-fit: cover;
+}
+
+/* Dialogs, drawers, menus, messages */
+
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+dialog {
+  width: min(560px, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--frame);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(26 26 26 / 55%);
+}
+
+dialog.dialog-wide {
+  width: min(840px, 100vw - 32px);
+}
+
+dialog.drawer {
+  width: min(400px, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 2px;
+  border-radius: 0;
+}
+
+.dialog-header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding: 8px 8px 8px 20px;
+  border-bottom: var(--frame);
+  background: var(--paper);
+}
+
+.dialog-body {
+  display: grid;
+  gap: var(--gap);
+  padding: 20px;
+}
+
+.dialog-body > .actions {
+  justify-content: flex-end;
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  min-width: 180px;
+  max-width: calc(100vw - 8px);
+  max-height: 60dvh;
+  padding: 0;
+  overflow-y: auto;
+  border: var(--frame);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu button:is(:hover, :focus-visible) {
+  outline-offset: -3px;
+  background: var(--wash-strong);
+}
+
+.menu [aria-checked="true"]::before {
+  content: "\2713  ";
+}
+
+.toasts {
+  position: fixed;
+  inset: auto 16px calc(var(--tabs-height) + 16px + env(safe-area-inset-bottom)) auto;
+  width: min(380px, 100vw - 32px);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 4px 14px;
+  border: var(--frame);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.toast + .toast {
+  margin-top: 8px;
+}
+
+.toast :focus-visible {
+  outline-color: currentcolor;
+  outline-offset: -4px;
+}
+
+.toast-error {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Tables turn into cards below 1024px: give every cell data-label. */
+
+.table {
+  width: 100%;
+  border: var(--frame);
+  border-collapse: collapse;
+}
+
+.table th {
+  border-bottom: var(--frame);
+  background: var(--wash);
+  font-size: var(--text-small);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.table :is(th, td) {
+  padding: 9px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table td {
+  border-top: var(--line);
+}
+
+.table tbody tr:hover {
+  background: var(--wash);
+}
+
+@media (width < 1024px) {
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+  }
+
+  .table {
+    border: 0;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    padding: 10px 14px;
+    border: var(--frame);
+    border-radius: var(--radius);
+  }
+
+  .table tr + tr {
+    margin-top: 10px;
+  }
+
+  .table td {
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .table td:empty {
+    display: none;
+  }
+
+  .table td[data-label]::before {
+    margin-right: 6px;
+    color: var(--muted);
+    font-size: var(--text-small);
+    content: attr(data-label) ":";
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+  margin-top: 20px;
+}
+
+.pager-position {
+  font-size: var(--text-small);
+}
+
+/* Instead of data */
+
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 20px;
+  border: var(--frame);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.state-loading {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+/* A framed block with a heading */
+
+.panel {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: var(--frame);
+  border-radius: var(--radius);
+}
+
+.panel + .panel {
+  margin-top: var(--gap);
+}
+
+/* A single column for forms and guest pages; the heading lines up with it. */
+
+main:has(> .narrow) {
+  max-width: calc(640px + 2 * var(--edge));
+}
+
+/* Rendered Markdown */
+
+.markdown {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.markdown > * {
+  min-width: 0;
+}
+
+.markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: 6px;
+  font-size: 1.0625rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.markdown :is(ul, ol) {
+  padding-left: 22px;
+  list-style: revert;
+}
+
+.markdown .checklist-item {
+  margin-left: -22px;
+  list-style: none;
+}
+
+.markdown .checklist-item input {
+  width: 15px;
+  height: 15px;
+  margin-right: 7px;
+  vertical-align: -2px;
+}
+
+.markdown blockquote {
+  padding-left: 14px;
+  border-left: 4px solid var(--rule);
+}
+
+.markdown code {
+  padding: 1px 4px;
+  background: var(--wash-strong);
+  font: 0.875em / 1.5 Consolas, Menlo, monospace;
+}
+
+.markdown pre {
+  padding: 12px;
+  overflow-x: auto;
+  border: var(--line);
+  background: var(--wash);
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.markdown table {
+  border-collapse: collapse;
+}
+
+.markdown :is(th, td) {
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  text-align: left;
+}

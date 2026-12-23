@@ -17,8 +17,7 @@
 		-Server
 	}
 
-	# No CSP yet: the frontend (Cytoscape.js, inline scripts) does not exist.
-	# It is added in stage 4 together with the rest of the perimeter protection.
+	# The Content-Security-Policy of the page comes from app/web.py.
 
 	reverse_proxy api:8000
 }

@@ -1,0 +1,55 @@
+/* Single screens. */
+
+.sign-in {
+  display: grid;
+  gap: var(--gap);
+}
+
+.link-list {
+  display: grid;
+  gap: 4px;
+}
+
+.link-list a {
+  display: inline-block;
+  padding-block: 10px;
+}
+
+.guest-task {
+  display: grid;
+  gap: var(--gap);
+}
+
+.guest-task > .panel {
+  margin: 0;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.facts dd {
+  font-weight: 700;
+}
+
+.comment + .comment {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: var(--line);
+}
+
+.comment-head {
+  margin-bottom: 6px;
+}
+
+.comment-head time {
+  color: var(--muted);
+  font-size: var(--text-small);
+}

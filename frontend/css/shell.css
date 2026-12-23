@@ -1,0 +1,202 @@
+/* The page around every screen: masthead, meta bar, tabs, heading. */
+
+.skip-link {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.masthead,
+.tabs,
+main {
+  width: 100%;
+  max-width: calc(var(--page) + 2 * var(--edge));
+  margin-inline: auto;
+  padding-inline: var(--edge);
+}
+
+.brand {
+  display: block;
+  padding-block: 14px 8px;
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.3em;
+  /* The last letter carries its spacing too: the same space on the left recentres the word. */
+  padding-left: 0.3em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.meta-bar {
+  display: grid;
+  grid-template-columns: 1fr auto auto 1fr;
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 46px;
+  border-block: var(--frame);
+  font-size: var(--text-small);
+}
+
+.meta-date::first-letter {
+  text-transform: uppercase;
+}
+
+.meta-section {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.meta-account {
+  min-width: 0;
+  text-align: right;
+}
+
+.language {
+  display: flex;
+}
+
+.language button {
+  min-width: 36px;
+  min-height: 30px;
+  border: var(--frame);
+  background: var(--paper);
+  font-size: var(--text-small);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.language button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.language button:last-child {
+  border-left: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.language button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.tabs {
+  display: flex;
+}
+
+.tabs a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding-inline: 20px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.tabs a:hover {
+  background: var(--wash-strong);
+}
+
+.tabs a[aria-current="page"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+main {
+  padding-block: 24px 48px;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px var(--gap);
+  margin-bottom: 20px;
+}
+
+@media (width >= 768px) {
+  .tabs {
+    position: relative;
+  }
+
+  .tabs::after {
+    position: absolute;
+    right: var(--edge);
+    bottom: 0;
+    left: var(--edge);
+    border-bottom: var(--frame);
+    content: "";
+  }
+}
+
+@media (width < 768px) {
+  .meta-bar {
+    grid-template-columns: 1fr auto;
+    padding-block: 6px;
+  }
+
+  .meta-section {
+    display: none;
+  }
+
+  .meta-date {
+    grid-column: 1 / -1;
+  }
+
+  .meta-account {
+    order: -1;
+    justify-self: start;
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .language button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .tabs {
+    position: fixed;
+    z-index: 1;
+    inset: auto 0 0;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: var(--frame);
+    background: var(--paper);
+  }
+
+  .tabs a {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 55px;
+    padding-inline: 2px;
+    font-size: 0.6875rem;
+    letter-spacing: 0;
+    text-align: center;
+  }
+
+  .tabs a + a {
+    border-left: var(--line);
+  }
+
+  main {
+    padding-top: 18px;
+  }
+
+  h1 {
+    font-size: 1.375rem;
+  }
+}

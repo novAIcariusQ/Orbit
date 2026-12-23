@@ -72,7 +72,8 @@ database and the schema was intact.
 1. `ruff check .` and the ASCII-only check;
 2. `pytest` against real PostgreSQL 16 and Redis 7, plus `alembic upgrade head`
    and `alembic check` (migrations must match the models);
-3. `docker compose config` and the image build.
+3. `docker compose config` and the image build;
+4. `node --test` for the interface: Cyrillic rules and translations.
 
 ## Ownership of the zones
 
