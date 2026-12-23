@@ -61,7 +61,8 @@ The first administrator arrives in stage 3 (authentication):
 docker compose exec api python -m app.cli create-admin --login admin --email admin@example.org
 ```
 
-The API schema the frontend works against: `https://localhost/openapi.json`.
+The API schema the frontend works against: `https://localhost/openapi.json`
+(development only, production hides it).
 Interactive docs live at `/docs` in development only.
 
 ## Layout

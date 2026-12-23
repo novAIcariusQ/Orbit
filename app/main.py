@@ -46,6 +46,7 @@ app = FastAPI(
     lifespan=lifespan,
     # No auto documentation in production: there is no reason to expose the API map.
     docs_url=None if settings.is_production else "/docs",
+    openapi_url=None if settings.is_production else "/openapi.json",
     redoc_url=None,
 )
 
