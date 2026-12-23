@@ -68,6 +68,7 @@ Interactive docs live at `/docs` in development only.
 
 ```
 app/        FastAPI app: api/ services/ core/ db/ middleware/ models/, main.py, worker.py, cli.py
+frontend/   the interface: plain HTML, CSS and JavaScript modules, no build step
 devserver/  the same API on made-up data, for development
 migrations/ Alembic revisions
 tests/      pytest
@@ -83,5 +84,6 @@ Caddyfile, docker-compose.yml, Dockerfile, .env.example
 | `docs/api-guide.md` | Start here: how the API is built and how to fill in a method |
 | `docs/backend-guide.md` | What the backend developer implements, in which order |
 | `docs/devops-guide.md` | What the DevOps developer implements, what is already done |
+| `docs/frontend-guide.md` | How the interface is built and how to add a screen |
 | `docs/session-contract.md` | Session storage, the current-user object, `write_audit_log`, error shapes |
 | `docs/infrastructure.md` | Security perimeter, HTTPS and Caddy, backups and restore, zone ownership |
