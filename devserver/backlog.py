@@ -1,7 +1,8 @@
 """Tasks, projects and the board in memory.
 
 Titles starting with a marker behave specially, to try the error screens:
-`[conflict]` answers the first save with 409, `[github-down]` every save with 502.
+`[conflict]` answers the first save of the task and the first save of a project field
+with 409, `[github-down]` every save with 502.
 """
 
 from __future__ import annotations
@@ -42,6 +43,13 @@ CONFLICT_MARK = "[conflict]"
 FAILURE_MARK = "[github-down]"
 ASSIGNEE_PREFIX = "assignee:"
 
+# Three of each: one always differs both from the old value and from the new one.
+VALUES_FROM_GITHUB = {
+    "date": ("2027-01-11", "2027-01-12", "2027-01-13"),
+    "number": (5.0, 8.0, 13.0),
+    "text": ("Changed in GitHub", "Changed in GitHub again", "Changed in GitHub once more"),
+}
+
 
 def _options(names: Iterable[str]) -> list[NamedOption]:
     unique = {name_key(name): name for name in names if not name.startswith(ASSIGNEE_PREFIX)}
@@ -56,6 +64,7 @@ def _slug(name: str) -> str:
 class DevBacklog(BacklogService):
     def __init__(self, store: Store) -> None:
         self.store = store
+        # Ids of tasks and project items that have shown their conflict already.
         self.conflicted: set[uuid.UUID] = set()
 
     def _excluded(self) -> set[uuid.UUID]:
@@ -368,11 +377,23 @@ class DevBacklog(BacklogService):
         names = {option.id: option.name for option in field.options}
         if names and data.value is not None and data.value not in names:
             raise ApiError(422, "invalid", "Unknown option", field="value")
+        if task.title.startswith(CONFLICT_MARK) and item.id not in self.conflicted:
+            self.conflicted.add(item.id)
+            known = (item.values.get(field.id), data.value)
+            others = tuple(names) or VALUES_FROM_GITHUB[field.type]
+            item.values[field.id] = next(value for value in others if value not in known)
+            self._refresh_status(task)
         before = item.values.get(field.id)
+        if before == data.value:
+            return item
+        if before != data.expected_value:
+            raise conflict(task)
         item.values[field.id] = data.value
         self._refresh_status(task)
 
         def shown(value: str | float | None) -> str | None:
+            if isinstance(value, float) and value.is_integer():
+                return str(int(value))
             return None if value is None else names.get(value, str(value))
 
         self._touch(user, task, field.name, shown(before), shown(data.value))

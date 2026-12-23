@@ -24,7 +24,7 @@ The link from the sign-in mail is printed in the console.
 
 | To see | Do |
 |---|---|
-| The conflict dialog | Save the task whose title starts with `[conflict]` |
+| The conflict dialog | Save the task whose title starts with `[conflict]`: once for the task, once for a project field |
 | A refusal from GitHub | Change the task whose title starts with `[github-down]` |
 | Imported Cyrillic | Open the task whose title mentions the login redirect |
 | The spam limit | Send six proposals within an hour |
