@@ -147,6 +147,10 @@ textarea {
 
 [aria-invalid="true"] {
   border-style: dashed !important;
+}
+
+/* A field over the layer with marks stays transparent. */
+[aria-invalid="true"]:not(.marks-frame > *) {
   background: var(--wash) !important;
 }
 
@@ -239,18 +243,15 @@ input:is([type="checkbox"], [type="radio"]) {
 
 /* Picker */
 
-.picker-box {
-  position: relative;
-}
-
 .picker-list {
-  position: absolute;
-  z-index: 1;
-  inset: calc(100% - 2px) 0 auto;
+  position: fixed;
+  inset: auto;
+  padding: 0;
   max-height: 264px;
   overflow-y: auto;
   border: var(--frame);
   background: var(--paper);
+  color: var(--ink);
 }
 
 .picker-list li {
@@ -336,6 +337,14 @@ input:is([type="checkbox"], [type="radio"]) {
   font-size: 0.6875rem;
   font-weight: 700;
   object-fit: cover;
+}
+
+@media (width < 768px) {
+  .button-small,
+  .chip-remove {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* Dialogs, drawers, menus, messages */

@@ -99,7 +99,7 @@ function clearProblem(control) {
 export function showProblem(control, text) {
   clearProblem(control);
   const problem = h('p', { class: 'field-problem', id: uniqueId('problem') }, text);
-  (control.closest('.field') ?? control.parentElement).append(problem);
+  (control.closest('.field, fieldset') ?? control.parentElement).append(problem);
   problems.set(control, problem);
   control.setAttribute('aria-invalid', 'true');
   describe(control);
@@ -119,7 +119,16 @@ function checkControl(control) {
   return control.validity.valid;
 }
 
-const controlsOf = (form) => [...form.elements].filter((control) => control.willValidate && control.type !== 'submit');
+// A group of radio buttons is one control: its first button carries the problem.
+function controlNamed(form, name) {
+  const found = form.elements.namedItem(name);
+  return found instanceof RadioNodeList ? found[0] : found;
+}
+
+const leaderOf = (control) => (control.type === 'radio' ? controlNamed(control.form, control.name) : control);
+
+const controlsOf = (form) => [...form.elements].filter((control) =>
+  control.willValidate && control.type !== 'submit' && leaderOf(control) === control);
 
 // Empty optional inputs become null; checkboxes booleans.
 export function readForm(form) {
@@ -135,8 +144,8 @@ export function readForm(form) {
 
 export function showFormError(form, error) {
   const byName = Object.entries(error.fields ?? {})
-    .map(([name, code]) => [form.elements.namedItem(name), code])
-    .filter(([control]) => control instanceof HTMLElement);
+    .map(([name, code]) => [controlNamed(form, name), code])
+    .filter(([control]) => control);
   for (const [control, code] of byName) showProblem(control, t(`errors.${code}`));
   if (byName.length) byName[0][0].focus();
   form.querySelector(':scope > .form-error')?.remove();
@@ -153,10 +162,12 @@ export function buildForm({ fields, submit, onSubmit, extraActions = [], ...prop
 
   // Speak up when the user leaves a field, not while typing; take it back at once.
   form.addEventListener('change', ({ target }) => {
-    if (target.willValidate && !checkControl(target)) announce(problems.get(target).textContent);
+    const control = leaderOf(target);
+    if (control.willValidate && !checkControl(control)) announce(problems.get(control).textContent);
   });
   form.addEventListener('input', ({ target }) => {
-    if (problems.has(target) && target.validity.valid) clearProblem(target);
+    const control = leaderOf(target);
+    if (problems.has(control) && control.validity.valid) clearProblem(control);
   });
 
   form.addEventListener('submit', async (event) => {

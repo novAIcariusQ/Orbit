@@ -7,7 +7,7 @@ import { getLocale, LOCALES, t, tr } from '../lib/i18n.js';
 import { currentAddress, navigate, reload } from '../lib/router.js';
 import { changeLocale, currentUser, forgetUser, isAdmin, signOut } from '../lib/session.js';
 import { menuButton } from './menu.js';
-import { emptyState, errorState, loadingState } from './states.js';
+import { emptyState, errorState, isMissing, loadingState } from './states.js';
 import { toast } from './toast.js';
 
 const TABS = [
@@ -101,7 +101,7 @@ const handlers = {
   },
   ready: (route, screen) => show(route, screen.title, screen.content, screen.actions),
   failed: (route, error) => show(
-    route, tr(error.status === 404 ? 'errors.missing_title' : 'errors.title'), errorState(error, reload)),
+    route, tr(isMissing(error) ? 'errors.missing_title' : 'errors.title'), errorState(error, reload)),
   missing: () => show(null, tr('errors.missing_title'),
     emptyState(tr('errors.missing_page'), null, h('a', { class: 'button', href: '/' }, tr('common.home')))),
 };

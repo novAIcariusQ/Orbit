@@ -32,7 +32,11 @@ export async function setLocale(locale) {
 }
 
 const lookup = (locale, key) =>
-  key.split('.').reduce((node, part) => node?.[part], dictionaries[locale]);
+  key.split('.').reduce(
+    // Keys may end with a name from the API, and "constructor" is a possible name.
+    (node, part) => (typeof node === 'object' && Object.hasOwn(node, part) ? node[part] : undefined),
+    dictionaries[locale],
+  );
 
 export const hasText = (key) => lookup(current, key) !== undefined;
 

@@ -6,18 +6,7 @@
 //   ] })
 
 import { h } from '../lib/dom.js';
-
-const GAP = 4;
-
-function place(list, button) {
-  const anchor = button.getBoundingClientRect();
-  const box = list.getBoundingClientRect();
-  const left = Math.min(anchor.left, innerWidth - box.width - GAP);
-  const fitsBelow = anchor.bottom + GAP + box.height <= innerHeight;
-  const top = fitsBelow ? anchor.bottom + GAP : anchor.top - GAP - box.height;
-  list.style.left = `${Math.max(GAP, left)}px`;
-  list.style.top = `${Math.max(GAP, top)}px`;
-}
+import { placeNear } from './placement.js';
 
 function moveFocus(event, list) {
   const items = [...list.querySelectorAll('button')];
@@ -50,7 +39,7 @@ export function menuButton({ label, text, items, className = 'button' }) {
     });
     button.after(list);
     list.showPopover();
-    place(list, button);
+    placeNear(list, button);
     (list.querySelector('[aria-checked="true"]') ?? list.querySelector('button'))?.focus();
   });
   return button;
