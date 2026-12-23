@@ -20,7 +20,7 @@ const RELATION_TEXT = 500;
 // Asks before typed text is lost, also when the browser goes back.
 async function openForm({ title, fields, submit, onSubmit }) {
   let isChanged = false;
-  let release = () => {};
+  let release = null;
   const mayClose = async () => !isChanged || confirmLeaving();
   const saved = await openDialog({
     title,
@@ -31,7 +31,7 @@ async function openForm({ title, fields, submit, onSubmit }) {
         // Text in a search box is not yet a choice.
         if (target.getAttribute('role') === 'combobox') return;
         isChanged = true;
-        release = setLeaveGuard(async () => {
+        release ??= setLeaveGuard(async () => {
           const isAllowed = await mayClose();
           if (isAllowed) close();
           return isAllowed;
@@ -40,7 +40,7 @@ async function openForm({ title, fields, submit, onSubmit }) {
       return form;
     },
   });
-  release();
+  release?.();
   return saved;
 }
 

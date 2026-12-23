@@ -31,6 +31,8 @@ export function toast(text, { isError = false } = {}) {
     item.addEventListener(name, () => { clearTimeout(timer); timer = setTimeout(close, VISIBLE_TIME); });
   }
   raise();
+  // A new confirmation replaces the last one: a pile of them would cover the page on a phone.
+  if (!isError) stack.querySelector('.toast:not(.toast-error)')?.remove();
   stack.append(item);
   announce(text);
 }

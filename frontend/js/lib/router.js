@@ -55,8 +55,10 @@ async function mayLeave() {
   return true;
 }
 
-export async function navigate(address, { replace = false } = {}) {
-  if (!(await mayLeave())) return;
+// `keepsText`: the screen takes the new address without touching what the user typed,
+// for example a filter next to a half-written comment. There is nothing to ask.
+export async function navigate(address, { replace = false, keepsText = false } = {}) {
+  if (!keepsText && !(await mayLeave())) return;
   scrollPositions.set(index, scrollY);
   if (!replace) index += 1;
   history[replace ? 'replaceState' : 'pushState']({ index }, '', address);

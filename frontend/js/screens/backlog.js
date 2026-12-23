@@ -4,7 +4,7 @@
 import { api, errorText } from '../lib/api.js';
 import { h } from '../lib/dom.js';
 import { t, tr } from '../lib/i18n.js';
-import { currentAddress, currentQuery, navigate, reload } from '../lib/router.js';
+import { currentQuery, navigate, reload } from '../lib/router.js';
 import { announce } from '../ui/announcer.js';
 import { pager } from '../ui/pager.js';
 import { emptyState, errorState, isMissing, loadingState } from '../ui/states.js';
@@ -138,10 +138,7 @@ async function listPage({ params, query, signal }) {
   // The open task stays open: a new filter is no reason to close it.
   async function open(next, options) {
     if (signal.aborted) return;
-    const before = currentAddress();
-    await navigate(backlogAddress(next, panel.task?.id), options);
-    // The user chose to stay with unsaved text: the controls go back too.
-    if (currentAddress() === before) syncControls(shown);
+    await navigate(backlogAddress(next, panel.task?.id), { ...options, keepsText: true });
   }
 
   function change(changes) {

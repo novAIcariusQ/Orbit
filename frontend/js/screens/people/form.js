@@ -37,7 +37,7 @@ function nameField(name) {
 
 function createEditor({ person, departments, close }) {
   const saved = person ?? BLANK;
-  let release = () => {};
+  let release = null;
 
   const skills = createTagInput({
     label: tr('people.skills'), hint: tr('people.skills_hint'), selected: saved.skills,
@@ -58,7 +58,7 @@ function createEditor({ person, departments, close }) {
   const mayClose = async () => !hasChanges() || confirmLeaving();
 
   function protect() {
-    release = setLeaveGuard(async () => {
+    release ??= setLeaveGuard(async () => {
       const isAllowed = await mayClose();
       if (isAllowed) close();
       return isAllowed;
@@ -86,7 +86,7 @@ function createEditor({ person, departments, close }) {
     },
   });
   form.addEventListener('input', protect);
-  return { form, mayClose, release: () => release() };
+  return { form, mayClose, release: () => release?.() };
 }
 
 export async function openPersonForm({ person, departments }) {
