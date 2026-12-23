@@ -26,6 +26,7 @@ SKIP_DIRS = {
     "venv",
     ".pylibs",
     "node_modules",
+    "vendor",  # third-party code, e.g. the HTML entity table of markdown-it
     "backups",
     "__pycache__",
     ".pytest_cache",
