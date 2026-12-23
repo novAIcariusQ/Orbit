@@ -1,0 +1,31 @@
+# Dev server
+
+The production API on made-up data, kept in memory and lost on restart.
+
+```bash
+python -m devserver                    # http://127.0.0.1:8100
+python -m devserver --real backlog     # the real BacklogService, the rest made up
+```
+
+Modules for `--real`: `access`, `audit`, `auth`, `backlog`, `github`, `graph`,
+`people`, `proposals`, `sharing`. Real modules need `DATABASE_URL`.
+
+## Signing in
+
+| As | How |
+|---|---|
+| Member with GitHub | The GitHub button signs in at once |
+| Member without GitHub | `helena.dias@example.org`, code `123456` |
+| Administrator | `/admin/login`: `admin` / `orbit-dev-admin`; 2FA code `123456` once enabled |
+
+The link from the sign-in mail is printed in the console.
+
+## Trying the difficult cases
+
+| To see | Do |
+|---|---|
+| The conflict dialog | Save the task whose title starts with `[conflict]` |
+| A refusal from GitHub | Change the task whose title starts with `[github-down]` |
+| Imported Cyrillic | Open the task whose title mentions the login redirect |
+| The spam limit | Send six proposals within an hour |
+| The admin lockout | Enter a wrong password five times; restart to unlock |
