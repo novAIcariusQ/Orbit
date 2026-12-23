@@ -17,9 +17,16 @@ jobs:
     name: Lint (ruff)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
+      - name: Download the repository tarball
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -fsSL --retry 3 -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -o "${RUNNER_TEMP}/repo.tar.gz" \
+            "https://codeload.github.com/${REPOSITORY}/tar.gz/${COMMIT}"
+          tar -xzf "${RUNNER_TEMP}/repo.tar.gz" -C "${GITHUB_WORKSPACE}" --strip-components=1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -61,9 +68,16 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://orbit:orbit@localhost:5432/orbit
       REDIS_URL: redis://localhost:6379/0
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
+      - name: Download the repository tarball
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -fsSL --retry 3 -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -o "${RUNNER_TEMP}/repo.tar.gz" \
+            "https://codeload.github.com/${REPOSITORY}/tar.gz/${COMMIT}"
+          tar -xzf "${RUNNER_TEMP}/repo.tar.gz" -C "${GITHUB_WORKSPACE}" --strip-components=1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -80,9 +94,16 @@ jobs:
     name: Image build and compose validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
+      - name: Download the repository tarball
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          curl -fsSL --retry 3 -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -o "${RUNNER_TEMP}/repo.tar.gz" \
+            "https://codeload.github.com/${REPOSITORY}/tar.gz/${COMMIT}"
+          tar -xzf "${RUNNER_TEMP}/repo.tar.gz" -C "${GITHUB_WORKSPACE}" --strip-components=1
       - run: cp .env.example .env
       - name: Validate docker-compose.yml
         run: docker compose config -q
