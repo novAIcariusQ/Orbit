@@ -15,7 +15,8 @@ const withNoStatus = (rows) =>
 
 export function createBoard({ project, status_field_id: fieldId, columns: rows }, signal) {
   const cards = new Map();
-  const move = createMover(fieldId);
+  const findColumn = (optionId) => columns.find(({ id }) => id === optionId);
+  const move = createMover({ fieldId, findColumn, signal });
 
   const destinations = (card) => columns
     .filter((column) => column !== card.column)

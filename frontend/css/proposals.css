@@ -74,13 +74,6 @@ main:has(.proposal-page) h1,
   left: -10000px;
 }
 
-.long-text-preview {
-  min-height: 200px;
-  padding: 10px 12px;
-  border: 2px dashed var(--rule);
-  border-radius: var(--radius);
-}
-
 .long-text-counter {
   text-align: right;
 }
@@ -168,11 +161,6 @@ main:has(.proposal-page) h1,
   /* A larger target that leaves the row where it is. */
   .proposal-page .facts a {
     margin-block: -11px;
-  }
-
-  .long-text-preview,
-  .long-text-modes .button {
-    min-height: 44px;
   }
 }
 

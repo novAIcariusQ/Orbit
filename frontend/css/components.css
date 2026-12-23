@@ -600,6 +600,15 @@ main:has(> .narrow) {
   max-width: calc(640px + 2 * var(--edge));
 }
 
+/* The other side of a Markdown field */
+
+.markdown-preview {
+  min-height: 160px;
+  padding: 10px 12px;
+  border: 2px dashed var(--rule);
+  border-radius: var(--radius);
+}
+
 /* Rendered Markdown */
 
 .markdown {

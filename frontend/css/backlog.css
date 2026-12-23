@@ -9,13 +9,6 @@
   gap: var(--gap);
 }
 
-.task-form .markdown-preview {
-  min-height: 160px;
-  padding: 8px 10px;
-  border: var(--line);
-  border-radius: var(--radius);
-}
-
 /* The filters */
 
 .backlog,

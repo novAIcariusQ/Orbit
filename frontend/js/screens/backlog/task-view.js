@@ -12,11 +12,12 @@ import { timeElement } from '../../lib/time.js';
 import { confirmLeaving } from '../../ui/dialog.js';
 import { buildForm, readForm, textField } from '../../ui/form.js';
 import { toast } from '../../ui/toast.js';
-import { saveTask } from './conflict.js';
+import { saveProjectField, saveTask } from './conflict.js';
+import { showFailure } from './saving-control.js';
 import { openShareDialog } from './share-links.js';
 import { createComments, createHistory } from './task-comments.js';
-import { createTaskFields, showFailure } from './task-fields.js';
-import { markdownField } from './task-form.js';
+import { createTaskFields } from './task-fields.js';
+import { markdownField } from '../../ui/markdown-field.js';
 import { backlogAddress, stateBadge } from './task-list.js';
 
 const TITLE_MAX = 256;
@@ -52,6 +53,14 @@ function createCard(task, { signal, onChange }) {
     return done;
   }
 
+  // See conflict.js for the outcomes.
+  const settle = (save) => inTurn(async () => {
+    const { outcome, task: fresh } = await save(card.task);
+    if (outcome !== 'undecided') show(fresh);
+    if (outcome === 'dropped') toast(t('task.conflict.kept'));
+    return outcome;
+  });
+
   const card = {
     task,
     signal,
@@ -59,13 +68,9 @@ function createCard(task, { signal, onChange }) {
     loadOptions: once(() => api.get(`/repositories/${task.repository.id}/options`, { signal })),
     loadFilters: once(() => api.get('/backlog/filters', { signal })),
 
-    // `seen` is the task an open form started from. See conflict.js for the outcomes.
-    save: (changes, seen) => inTurn(async () => {
-      const { outcome, task: fresh } = await saveTask(card.task, changes, seen);
-      if (outcome !== 'undecided') show(fresh);
-      if (outcome === 'dropped') toast(t('task.conflict.kept'));
-      return outcome;
-    }),
+    // `seen` is the task an open form or a changed control started from.
+    save: (changes, seen) => settle((current) => saveTask(current, changes, seen)),
+    saveProjectField: (change, seen) => settle((current) => saveProjectField(current, change, seen)),
 
     // For requests that change the task but do not answer with it.
     change: (request) => inTurn(async () => {

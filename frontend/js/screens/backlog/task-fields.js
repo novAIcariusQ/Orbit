@@ -3,70 +3,16 @@
 //   const fields = createTaskFields(card);    // `card` is described in task-view.js
 //   fields.element, fields.destroy()
 
-import { api, errorText } from '../../lib/api.js';
-import { debounce, h } from '../../lib/dom.js';
+import { h } from '../../lib/dom.js';
 import { t, tr } from '../../lib/i18n.js';
-import { confirmDialog } from '../../ui/dialog.js';
-import { field, textField } from '../../ui/form.js';
+import { field } from '../../ui/form.js';
 import { avatar, personPicker } from '../../ui/people.js';
 import { createPicker, searchIn } from '../../ui/picker.js';
 import { toast } from '../../ui/toast.js';
 import { isPlatformLabel, ownLabels } from './conflict.js';
+import { fillSelect, hasOption, saveItself, showFailure } from './saving-control.js';
 import { labelBadges } from './task-list.js';
-
-const STEP_PAUSE = 600;
-// A year typed digit by digit makes a valid date of the year 2 first.
-const FIRST_DATE = '1000-01-01';
-
-export const showFailure = (error) => toast(errorText(error), { isError: true });
-
-// Arrow keys change a select, a date or a number step by step, with an event for every
-// step, so the control saves where the user stops or when they leave it.
-function saveItself(control, { name, saved, save }) {
-  let known;
-  let running = 0;
-
-  function sync() {
-    if (running) return;
-    const isUntouched = known === undefined || control.value === known;
-    known = saved();
-    if (!isUntouched) return;
-    control.value = known;
-    // A select has no such value when the option was deleted in GitHub.
-    known = control.value;
-  }
-
-  async function commit() {
-    const { value } = control;
-    if (value === known || !control.validity.valid) return;
-    known = value;
-    running += 1;
-    control.setAttribute('aria-busy', 'true');
-    try {
-      if (await save(value) !== false) toast(t('task.saved', { field: name() }));
-    } catch (error) {
-      showFailure(error);
-    }
-    running -= 1;
-    if (!running) control.removeAttribute('aria-busy');
-    sync();
-  }
-
-  function leave() {
-    const { badInput, rangeUnderflow } = control.validity;
-    if (!badInput && !rangeUnderflow) {
-      commit();
-      return;
-    }
-    control.value = known;
-    toast(t('task.not_saved', { field: name() }), { isError: true });
-  }
-
-  control.addEventListener('change', debounce(commit, STEP_PAUSE));
-  control.addEventListener('blur', leave);
-  sync();
-  return sync;
-}
+import { projectsSection } from './task-projects.js';
 
 const isSameChoice = (some, others) =>
   some.length === others.length && some.every(({ id }) => others.some((other) => other.id === id));
@@ -170,9 +116,6 @@ const assigneesField = (card) => choiceField(card, {
   createChoice: (label) => personPicker({ label, selected: card.task.assignees }),
 });
 
-const optionList = (empty, options) =>
-  [h('option', { value: '' }, tr(empty)), ...options.map(({ id, name }) => h('option', { value: id }, name))];
-
 function milestoneField(card, loadOptions) {
   const label = tr('task.milestone');
   const control = h('select');
@@ -180,12 +123,10 @@ function milestoneField(card, loadOptions) {
   let milestones = [];
 
   function draw() {
-    const { value } = control;
     const { milestone } = card.task;
     const isListed = !milestone || milestones.some(({ id }) => id === milestone.id);
     const all = isListed ? milestones : [milestone, ...milestones];
-    control.replaceChildren(...optionList('task.no_milestone', all.map(({ id, title }) => ({ id, name: title }))));
-    control.value = value;
+    fillSelect(control, 'task.no_milestone', all.map(({ id, title }) => ({ id, name: title })));
   }
 
   async function load() {
@@ -200,137 +141,17 @@ function milestoneField(card, loadOptions) {
   }
 
   draw();
-  const sync = saveItself(control, {
+  const sync = saveItself(card, control, {
     name: label,
     saved,
-    save: async (value) =>
-      (await card.save({ milestone: milestones.find(({ id }) => id === value) ?? null })) === 'saved',
+    save: (value, seen) => card.save({ milestone: milestones.find(({ id }) => id === value) ?? null }, seen),
   });
   card.onUpdate(() => {
-    if (![...control.options].some(({ value }) => value === saved())) draw();
+    if (!hasOption(control, saved())) draw();
     sync();
   });
   load();
   return field({ label, control });
-}
-
-const choice = ({ name, options }) => field({ label: name, control: h('select', null, optionList('task.no_value', options)) });
-
-const PROJECT_FIELDS = {
-  single_select: choice,
-  iteration: choice,
-  date: ({ name }) => field({ label: name, control: h('input', { type: 'date', min: FIRST_DATE }) }),
-  number: ({ name }) => field({ label: name, control: h('input', { type: 'number', step: 'any', autocomplete: 'off' }) }),
-  // The value goes in at once: textField marks imported Cyrillic only while it is built.
-  text: ({ name }, value) => textField({ label: name, value }),
-};
-
-function projectItem(card, item) {
-  const { title } = item.project;
-  const isDraft = card.task.kind === 'draft';
-  const valueOf = (row) => {
-    const fresh = card.task.project_items.find(({ id }) => id === item.id);
-    return String(fresh?.values[row.id] ?? '');
-  };
-  const toValue = (row, value) => (row.type === 'number' ? Number(value) : value);
-  const syncs = [];
-
-  const fields = item.fields.map((row) => {
-    const element = PROJECT_FIELDS[row.type](row, valueOf(row));
-    syncs.push(saveItself(element.querySelector('input, select'), {
-      name: () => row.name,
-      saved: () => valueOf(row),
-      save: (value) => card.change(() => api.patch(`/project-items/${item.id}`, {
-        field_id: row.id, value: value === '' ? null : toValue(row, value),
-      })),
-    }));
-    return element;
-  });
-
-  async function remove() {
-    const isSure = await confirmDialog(isDraft
-      ? { title: tr('task.delete_draft_title'), text: tr('task.delete_draft_text', { project: title }), action: tr('task.delete_draft') }
-      : { title: tr('task.remove_title'), text: tr('task.remove_text', { project: title }), action: tr('task.remove_action') });
-    if (!isSure) return;
-    button.disabled = true;
-    const request = () => api.delete(`/project-items/${item.id}`);
-    try {
-      await (isDraft ? card.remove(request) : card.change(request));
-      toast(t(isDraft ? 'task.draft_deleted' : 'task.removed', { project: title }));
-    } catch (error) {
-      showFailure(error);
-      button.disabled = false;
-      button.focus();
-    }
-  }
-
-  const button = h('button', {
-    type: 'button',
-    class: 'button button-small',
-    'aria-label': isDraft ? null : tr('task.remove_named', { project: title }),
-    onclick: remove,
-  }, tr(isDraft ? 'task.delete_draft' : 'task.remove'));
-
-  return {
-    element: h('section', { class: 'task-project', 'aria-label': title },
-      h('div', { class: 'task-field-head' }, h('h3', null, title), button),
-      h('div', { class: 'task-project-fields' }, fields)),
-    sync: () => syncs.forEach((sync) => sync()),
-  };
-}
-
-function projectPicker(card) {
-  const picker = createPicker({ label: tr('task.add_to_project'), isSingle: true, search, onChange: add });
-
-  async function search(text) {
-    try {
-      const { projects, organizations } = await card.loadFilters();
-      const taken = card.task.project_items.map(({ project }) => project.id);
-      const loginOf = (id) => organizations.find((row) => row.id === id)?.login;
-      return searchIn(projects.filter(({ id }) => !taken.includes(id))
-        .map((row) => ({ id: row.id, text: `${loginOf(row.organization_id)} / ${row.title}`, title: row.title })))(text);
-    } catch (error) {
-      showFailure(error);
-      throw error;
-    }
-  }
-
-  async function add([project]) {
-    if (!project) return;
-    try {
-      await card.change(() => api.post(`/tasks/${card.task.id}/project-items`, { project_id: project.id }));
-      toast(t('task.added', { project: project.title }));
-    } catch (error) {
-      showFailure(error);
-    }
-    picker.set([]);
-  }
-  return picker.element;
-}
-
-function projectsSection(card) {
-  const heading = h('h2', { tabindex: '-1' }, tr('task.projects'));
-  const empty = h('p', { class: 'muted' }, tr('task.no_projects'));
-  const list = h('div', { class: 'task-projects' });
-  let shown = new Map();
-
-  function draw({ project_items: items }) {
-    const next = new Map(items.map((item) => [item.id, shown.get(item.id) ?? projectItem(card, item)]));
-    const isSame = shown.size === next.size && [...next.keys()].every((id) => shown.has(id));
-    shown = next;
-    shown.forEach(({ sync }) => sync());
-    if (isSame) return;
-    // The button that removed a project is disabled, so it has lost the focus already.
-    const hadFocus = document.activeElement === document.body;
-    list.replaceChildren(...[...shown.values()].map(({ element }) => element));
-    empty.hidden = shown.size > 0;
-    if (hadFocus) heading.focus();
-  }
-
-  draw(card.task);
-  card.onUpdate(draw);
-  return h('section', { class: 'task-section' }, heading, empty, list,
-    card.task.kind === 'issue' && projectPicker(card));
 }
 
 export function createTaskFields(card) {

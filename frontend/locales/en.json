@@ -24,7 +24,11 @@
     "remove_cyrillic": "Remove them",
     "leave_title": "Leave without saving?",
     "leave_text": "What you typed here will be lost.",
-    "leave_action": "Leave"
+    "leave_action": "Leave",
+    "write": "Write",
+    "preview": "Preview",
+    "preview_empty": "Nothing to preview yet.",
+    "text_view": "Text or preview"
   },
   "nav": {
     "sections": "Sections",
@@ -443,10 +447,6 @@
       "title": "Title",
       "body": "Description",
       "body_hint": "Markdown works here, as on GitHub.",
-      "body_view": "Description view",
-      "write": "Write",
-      "preview": "Preview",
-      "preview_empty": "Nothing to preview yet.",
       "options_hint": "Choose a repository to see its labels and milestones.",
       "labels": "Labels",
       "milestone": "Milestone",
@@ -470,7 +470,8 @@
     "draft": "Draft",
     "change_status": "Change the status of “{title}”",
     "moved": "“{title}” is now in “{status}”",
-    "returned": "“{title}” is back in “{status}”. {reason}"
+    "returned": "“{title}” is back in “{status}”. {reason}",
+    "changed": "The status of “{title}” changed in GitHub meanwhile and is now “{status}”. You can move the card again."
   },
   "graph": {
     "title": "Org graph",
@@ -668,10 +669,6 @@
     "title": "Title",
     "body": "Description",
     "body_hint": "What should change and why. Markdown works here.",
-    "write": "Write",
-    "preview": "Preview",
-    "view": "Text or preview",
-    "preview_empty": "Nothing to preview yet.",
     "length": "{count} of {max} characters",
     "too_long": "Shorten the text to {max} characters",
     "your_name": "Your name",

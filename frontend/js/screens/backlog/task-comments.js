@@ -10,7 +10,7 @@ import { timeElement } from '../../lib/time.js';
 import { buildForm } from '../../ui/form.js';
 import { avatar } from '../../ui/people.js';
 import { toast } from '../../ui/toast.js';
-import { markdownField } from './task-form.js';
+import { markdownField } from '../../ui/markdown-field.js';
 
 const note = (key) => h('p', { class: 'muted' }, tr(key));
 

@@ -8,46 +8,12 @@
 import { api, errorText } from '../../lib/api.js';
 import { h } from '../../lib/dom.js';
 import { tr } from '../../lib/i18n.js';
-import { renderMarkdown } from '../../lib/markdown.js';
-import { buildForm, selectField, textArea, textField } from '../../ui/form.js';
+import { buildForm, selectField, textField } from '../../ui/form.js';
+import { markdownField } from '../../ui/markdown-field.js';
 import { personPicker } from '../../ui/people.js';
 import { createPicker, searchIn } from '../../ui/picker.js';
 
 const TITLE_MAX = 256;
-
-// A text area with a switch between the text and what it will look like.
-export function markdownField({ showImages = true, ...props }) {
-  const element = textArea(props);
-  const control = element.querySelector('textarea');
-  const editor = element.lastElementChild;
-  const preview = h('div', { class: 'markdown-preview', hidden: true });
-
-  const show = (isPreview) => {
-    editor.hidden = isPreview;
-    preview.hidden = !isPreview;
-    writeButton.setAttribute('aria-pressed', String(!isPreview));
-    previewButton.setAttribute('aria-pressed', String(isPreview));
-  };
-  const showText = () => show(false);
-  const showPreview = () => {
-    preview.replaceChildren(control.value.trim()
-      ? renderMarkdown(control.value, { showImages })
-      : h('p', { class: 'muted' }, tr('backlog.form.preview_empty')));
-    show(true);
-    // The form moves the focus to a wrong field, and a hidden one cannot take it.
-    control.form.addEventListener('submit', showText, { capture: true, once: true });
-  };
-  const modeButton = (key, isPressed, onclick) => h('button', {
-    type: 'button', class: 'button button-small', 'aria-pressed': String(isPressed), onclick,
-  }, tr(key));
-  const writeButton = modeButton('backlog.form.write', true, showText);
-  const previewButton = modeButton('backlog.form.preview', false, showPreview);
-
-  editor.before(h('div', { class: 'switch', role: 'group', 'aria-label': tr('backlog.form.body_view') },
-    writeButton, previewButton));
-  editor.after(preview);
-  return element;
-}
 
 // Labels and milestones belong to a repository, so they change together with it.
 function repositoryOptions(onChange) {

@@ -24,7 +24,11 @@
     "remove_cyrillic": "Remover",
     "leave_title": "Sair sem salvar?",
     "leave_text": "O que você digitou aqui será perdido.",
-    "leave_action": "Sair"
+    "leave_action": "Sair",
+    "write": "Escrever",
+    "preview": "Prévia",
+    "preview_empty": "Ainda não há nada para mostrar.",
+    "text_view": "Texto ou prévia"
   },
   "nav": {
     "sections": "Seções",
@@ -443,10 +447,6 @@
       "title": "Título",
       "body": "Descrição",
       "body_hint": "Aceita Markdown, como no GitHub.",
-      "body_view": "Modo da descrição",
-      "write": "Escrever",
-      "preview": "Prévia",
-      "preview_empty": "Ainda não há nada para mostrar.",
       "options_hint": "Escolha um repositório para ver as etiquetas e os marcos dele.",
       "labels": "Etiquetas",
       "milestone": "Marco",
@@ -470,7 +470,8 @@
     "draft": "Rascunho",
     "change_status": "Mudar o status de “{title}”",
     "moved": "“{title}” agora está em “{status}”",
-    "returned": "“{title}” voltou para “{status}”. {reason}"
+    "returned": "“{title}” voltou para “{status}”. {reason}",
+    "changed": "O status de “{title}” mudou no GitHub nesse meio-tempo e agora é “{status}”. Você pode mover o cartão de novo."
   },
   "graph": {
     "title": "Organograma",
@@ -668,10 +669,6 @@
     "title": "Título",
     "body": "Descrição",
     "body_hint": "O que deve mudar e por quê. Você pode usar Markdown.",
-    "write": "Escrever",
-    "preview": "Prévia",
-    "view": "Texto ou prévia",
-    "preview_empty": "Ainda não há nada para mostrar.",
     "length": "{count} de {max} caracteres",
     "too_long": "Reduza o texto para {max} caracteres",
     "your_name": "Seu nome",
