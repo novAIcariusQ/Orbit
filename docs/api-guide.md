@@ -82,7 +82,9 @@ so a task with an imported Cyrillic title can still get a new status.
 **Markdown** travels raw. The browser renders and sanitises it, so do not send HTML.
 
 **Dates** are ISO 8601 with a time zone. Return `updated_at` with the precision you
-store: the browser sends it back as `expected_updated_at`.
+store: the browser sends it back as `expected_updated_at`. A period in a filter is two
+moments, `created_from` (inclusive) and `created_before` (exclusive): only the browser
+knows when the day of the user begins.
 
 **Every change** needs the header `X-Orbit-Request: 1`, or it is refused as a
 possible forgery. In `/docs` changes fail for that reason; use curl or the interface.

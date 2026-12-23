@@ -65,7 +65,14 @@ class DevProposals(ProposalService):
         )
         self.store.proposals[proposal.id] = proposal
         self.store.proposal_tokens[token] = proposal.id
-        self.store.record(None, "proposal", proposal.id, "create", after={"title": proposal.title})
+        self.store.record(
+            None,
+            "proposal",
+            proposal.id,
+            proposal.title,
+            "create",
+            after={"title": proposal.title},
+        )
         return ProposalCreated(status_token=token)
 
     async def public_status(self, token: str) -> ProposalPublic:
@@ -116,6 +123,7 @@ class DevProposals(ProposalService):
             admin,
             "proposal",
             proposal_id,
+            proposal.title,
             AUDIT_ACTIONS[data.to_status],
             before={"status": before},
             after={"status": data.to_status},

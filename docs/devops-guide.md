@@ -33,6 +33,8 @@ Start with `AuthService.resolve_session`: every other route depends on it.
   type or UTF-16 encoding, and it skipped bodies over 8 MB. All four are closed.
 * `users.login` was added with a migration: `create-admin --login` had no column to
   write to.
+* `audit_logs.entity_label` was added with a migration: the journal names an object even
+  after it is gone.
 
 ## Sign-in pages
 
@@ -49,6 +51,8 @@ When sign-in fails, the route returns to `/login?error=<code>` by itself.
 
 * An unknown address gets the same answer from `request_email_code`, and in about
   the same time: send the mail from a background job.
+* The audit filter takes moments, not days: `created_from` is inclusive,
+  `created_before` exclusive.
 * Unknown, expired and revoked guest links answer alike: 404 `link_invalid`.
 * Guest and proposal tokens are returned once; the database keeps SHA-256 only.
 * The honeypot field is `website`. When it is filled, answer as if all went well.

@@ -86,6 +86,10 @@ class Store:
             return self.people[person_id].name
         return account.github_login or account.email or "account"
 
+    def node_name(self, node_id: uuid.UUID) -> str:
+        node = self.nodes[node_id]
+        return (node.person or node.department).name
+
     def departments(self) -> list[DepartmentRef]:
         found = [node.department for node in self.nodes.values() if node.department]
         return sorted(
@@ -98,6 +102,7 @@ class Store:
         user: CurrentUser | None,
         entity: str,
         entity_id: uuid.UUID,
+        label: str,
         action: str,
         before: dict[str, Any] | None = None,
         after: dict[str, Any] | None = None,
@@ -109,12 +114,29 @@ class Store:
                 actor_name=self.account_name(user.id) if user else None,
                 entity=entity,
                 entity_id=str(entity_id),
+                entity_label=label,
                 action=action,
                 before=before,
                 after=after,
                 created_at=now(),
             )
         )
+
+    def record_changes(
+        self,
+        user: CurrentUser,
+        entity: str,
+        entity_id: uuid.UUID,
+        label: str,
+        before: dict[str, Any],
+        after: dict[str, Any],
+    ) -> None:
+        """An update, reduced to the values that differ. No difference, no entry."""
+        changed = [name for name in after if after[name] != before[name]]
+        if changed:
+            old = {name: before[name] for name in changed}
+            new = {name: after[name] for name in changed}
+            self.record(user, entity, entity_id, label, "update", old, new)
 
 
 def find(rows: dict[uuid.UUID, Row], row_id: uuid.UUID, what: str) -> Row:

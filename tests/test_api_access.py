@@ -185,6 +185,38 @@ async def test_stale_edit_returns_the_fresh_task_and_changes_nothing(browser) ->
     assert fresh["title"] != "Mine"
 
 
+async def test_audit_period_includes_its_start_and_excludes_its_end(browser) -> None:
+    await sign_in(browser, "admin")
+    await browser.post("/api/people", json={"name": "Period Person"})
+    entry = (await browser.get("/api/admin/audit?page_size=1")).json()["items"][0]
+
+    async def is_found(**period: str) -> bool:
+        page = (await browser.get("/api/admin/audit", params=period)).json()
+        return entry in page["items"]
+
+    assert await is_found(created_from=entry["created_at"])
+    assert not await is_found(created_before=entry["created_at"])
+
+
+async def test_audit_period_without_a_time_zone_is_refused(browser) -> None:
+    await sign_in(browser, "admin")
+
+    response = await browser.get("/api/admin/audit?created_from=2026-12-23T00:00:00")
+
+    assert response.status_code == 422
+
+
+async def test_audit_names_an_object_that_is_gone(browser) -> None:
+    await sign_in(browser, "admin")
+    person = (await browser.post("/api/people", json={"name": "Short Stay"})).json()
+    await browser.delete(f"/api/people/{person['id']}")
+
+    entries = (await browser.get("/api/admin/audit?entity=person")).json()["items"]
+
+    labels = [row["entity_label"] for row in entries if row["entity_id"] == person["id"]]
+    assert labels == ["Short Stay", "Short Stay"]
+
+
 def test_dev_services_implement_every_method() -> None:
     """A method left out would answer 501 on the dev server."""
     missing = [

@@ -34,16 +34,18 @@ class DevGithub(GithubService):
         self, admin: CurrentUser, kind: str, source_id: uuid.UUID, is_excluded: bool
     ) -> GithubSource:
         sources = {
-            source.id: source
+            source.id: (organization, source)
             for organization in self.store.organizations.values()
             for source in getattr(organization, kind)
         }
-        source = find(sources, source_id, "Source")
+        organization, source = find(sources, source_id, "Source")
+        is_repository = kind == "repositories"
         before, source.is_excluded = source.is_excluded, is_excluded
         self.store.record(
             admin,
-            "repository" if kind == "repositories" else "project",
+            "repository" if is_repository else "project",
             source_id,
+            f"{organization.login}/{source.name}" if is_repository else source.name,
             "update",
             before={"is_excluded": before},
             after={"is_excluded": is_excluded},
@@ -61,7 +63,16 @@ class DevGithub(GithubService):
         return self._exclude(admin, "projects", project_id, is_excluded)
 
     async def start_sync(self, admin: CurrentUser) -> None:
-        self.store.sync_started_at = now()
+        started = self.store.sync_started_at = now()
+        for organization in self.store.organizations.values():
+            self.store.record(
+                admin,
+                "organization",
+                organization.id,
+                organization.login,
+                "update",
+                after={"sync_started_at": started.isoformat()},
+            )
 
     async def sync_errors(self, query: PageQuery) -> Page[SyncError]:
         rows = sorted(self.store.sync_errors, key=lambda row: row.created_at, reverse=True)

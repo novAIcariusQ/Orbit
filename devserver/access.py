@@ -52,7 +52,12 @@ class DevAccess(AccessService):
         self.store.accounts[account.id] = account
         self.store.credentials[account.id] = Credentials(person_id=person.id if person else None)
         self.store.record(
-            admin, "user", account.id, "create", after=data.model_dump(exclude_none=True)
+            admin,
+            "user",
+            account.id,
+            self.store.account_name(account.id),
+            "create",
+            after=data.model_dump(exclude_none=True),
         )
         return account
 
@@ -74,6 +79,7 @@ class DevAccess(AccessService):
             admin,
             "user",
             account_id,
+            self.store.account_name(account_id),
             "update" if is_active else "disable",
             before={"is_active": account.is_active},
             after={"is_active": is_active},
@@ -84,12 +90,14 @@ class DevAccess(AccessService):
 
     async def remove(self, admin: CurrentUser, account_id: uuid.UUID) -> None:
         account = self._other_account(admin, account_id)
+        name = self.store.account_name(account_id)
         self._set_person_access(account_id, False)
         del self.store.accounts[account_id], self.store.credentials[account_id]
         self.store.record(
             admin,
             "user",
             account_id,
+            name,
             "delete",
             before={"github_login": account.github_login, "email": account.email},
         )
@@ -105,8 +113,8 @@ class DevAudit(AuditService):
             for entry in reversed(self.store.audit)
             if (query.actor is None or entry.actor_id == query.actor)
             and (query.entity is None or entry.entity == query.entity)
-            and (query.date_from is None or entry.created_at.date() >= query.date_from)
-            and (query.date_to is None or entry.created_at.date() <= query.date_to)
+            and (query.created_from is None or entry.created_at >= query.created_from)
+            and (query.created_before is None or entry.created_at < query.created_before)
         ]
 
     async def list_entries(self, query: AuditQuery) -> Page[AuditEntry]:
@@ -141,7 +149,9 @@ class DevSharing(SharingService):
             views=0,
         )
         self.store.links[token] = link
-        self.store.record(user, "share_link", link.id, "create", after={"task": task.title})
+        self.store.record(
+            user, "share_link", link.id, task.title, "create", after={"task": task.title}
+        )
         return ShareLinkCreated(**link.model_dump(), token=token)
 
     async def list_active(self) -> list[ShareLink]:
@@ -161,7 +171,7 @@ class DevSharing(SharingService):
                 if not user.is_admin and link.created_by != user.id:
                     raise ApiError(403, "forbidden", "Only the author or an administrator")
                 del self.store.links[token]
-                self.store.record(user, "share_link", link_id, "revoke")
+                self.store.record(user, "share_link", link_id, link.task_title, "revoke")
                 return
         raise not_found("Link")
 

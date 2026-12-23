@@ -33,7 +33,16 @@ Access = Annotated[AccessService, Depends()]
 Audit = Annotated[AuditService, Depends()]
 Github = Annotated[GithubService, Depends()]
 
-CSV_COLUMNS = ["created_at", "actor", "entity", "entity_id", "action", "before", "after"]
+CSV_COLUMNS = [
+    "created_at",
+    "actor",
+    "entity",
+    "entity_id",
+    "entity_label",
+    "action",
+    "before",
+    "after",
+]
 FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -134,6 +143,7 @@ def _csv_cells(entry: AuditEntry) -> list[str]:
         entry.actor_name or "",
         entry.entity,
         entry.entity_id,
+        entry.entity_label or "",
         entry.action,
         json.dumps(entry.before, ensure_ascii=False) if entry.before else "",
         json.dumps(entry.after, ensure_ascii=False) if entry.after else "",

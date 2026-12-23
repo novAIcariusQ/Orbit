@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from app.api.errors import ApiError
 from app.api.schemas.common import PersonRef
@@ -33,16 +34,42 @@ class DevGraph(GraphService):
 
     async def graph(self) -> Graph:
         return Graph(
-            nodes=list(self.store.nodes.values()),
+            nodes=[self._with_departments(node) for node in self.store.nodes.values()],
             edges=list(self.store.edges.values()),
             relation_types=list(self.store.relation_types.values()),
         )
+
+    def _with_departments(self, node: GraphNode) -> GraphNode:
+        if node.person is None:
+            return node
+        departments = self.store.people[node.person.id].departments
+        return node.model_copy(update={"department_ids": [row.id for row in departments]})
 
     def _department_nodes(self) -> dict[uuid.UUID, GraphNode]:
         return {node.department.id: node for node in self.store.nodes.values() if node.department}
 
     def _head(self, person_id: uuid.UUID | None) -> PersonRef | None:
         return self.store.person_ref(person_id) if person_id else None
+
+    def _department_values(self, department: Department) -> dict[str, Any]:
+        parent = self._department_nodes().get(department.parent_id)
+        return {
+            "name": department.name,
+            "description": department.description,
+            "parent": parent.department.name if parent else None,
+            "head": department.head.name if department.head else None,
+        }
+
+    def _edge_values(self, edge: GraphEdge) -> dict[str, Any]:
+        return {
+            "from": self.store.node_name(edge.from_node_id),
+            "to": self.store.node_name(edge.to_node_id),
+            "type": self.store.relation_types[edge.type_id].name_en,
+            "description": edge.description,
+        }
+
+    def _edge_label(self, edge: GraphEdge) -> str:
+        return " - ".join(map(self.store.node_name, (edge.from_node_id, edge.to_node_id)))
 
     async def create_department(self, admin: CurrentUser, data: DepartmentCreate) -> GraphNode:
         if data.parent_id:
@@ -59,7 +86,12 @@ class DevGraph(GraphService):
         )
         self.store.nodes[node.id] = node
         self.store.record(
-            admin, "department", department.id, "create", after={"name": department.name}
+            admin,
+            "department",
+            department.id,
+            department.name,
+            "create",
+            after=self._department_values(department),
         )
         return node
 
@@ -69,6 +101,7 @@ class DevGraph(GraphService):
         nodes = self._department_nodes()
         node = find(nodes, department_id, "Department")
         department = node.department
+        before = self._department_values(department)
         sent = data.model_fields_set
         if "parent_id" in sent:
             self._require_no_cycle(nodes, department_id, data.parent_id)
@@ -77,7 +110,6 @@ class DevGraph(GraphService):
             department.head = self._head(data.head_person_id)
         if "description" in sent:
             department.description = data.description
-        before = department.name
         if data.name:
             department.name = data.name
             for person in self.store.people.values():
@@ -85,13 +117,9 @@ class DevGraph(GraphService):
                     DepartmentRef(id=row.id, name=data.name) if row.id == department_id else row
                     for row in person.departments
                 ]
-        self.store.record(
-            admin,
-            "department",
-            department_id,
-            "update",
-            before={"name": before},
-            after=data.model_dump(mode="json", exclude_unset=True),
+        after = self._department_values(department)
+        self.store.record_changes(
+            admin, "department", department_id, department.name, before, after
         )
         return node
 
@@ -112,8 +140,10 @@ class DevGraph(GraphService):
             raise ApiError(409, "already_exists", "The person is already on the graph")
         node = GraphNode(id=uuid.uuid4(), kind="person", x=data.x, y=data.y, person=person)
         self.store.nodes[node.id] = node
-        self.store.record(admin, "graph_node", node.id, "create", after={"name": person.name})
-        return node
+        self.store.record(
+            admin, "graph_node", node.id, person.name, "create", after={"name": person.name}
+        )
+        return self._with_departments(node)
 
     async def move_nodes(self, admin: CurrentUser, positions: list[NodePosition]) -> None:
         nodes = [find(self.store.nodes, position.id, "Node") for position in positions]
@@ -121,11 +151,13 @@ class DevGraph(GraphService):
             before = {"x": node.x, "y": node.y}
             node.x, node.y = position.x, position.y
             after = {"x": node.x, "y": node.y}
-            self.store.record(admin, "graph_node", node.id, "update", before, after)
+            name = self.store.node_name(node.id)
+            self.store.record(admin, "graph_node", node.id, name, "update", before, after)
 
     async def delete_node(self, admin: CurrentUser, node_id: uuid.UUID) -> None:
         store = self.store
         node = find(store.nodes, node_id, "Node")
+        name = store.node_name(node_id)
         del store.nodes[node_id]
         store.edges = {
             key: edge
@@ -134,8 +166,7 @@ class DevGraph(GraphService):
         }
         if node.department:
             self._dissolve(node.department)
-        name = (node.person or node.department).name
-        store.record(admin, "graph_node", node_id, "delete", before={"name": name})
+        store.record(admin, "graph_node", node_id, name, "delete", before={"name": name})
 
     def _dissolve(self, gone: Department) -> None:
         for node in self.store.nodes.values():
@@ -153,7 +184,12 @@ class DevGraph(GraphService):
         edge = GraphEdge(id=uuid.uuid4(), **data.model_dump())
         self.store.edges[edge.id] = edge
         self.store.record(
-            admin, "graph_edge", edge.id, "create", after=data.model_dump(mode="json")
+            admin,
+            "graph_edge",
+            edge.id,
+            self._edge_label(edge),
+            "create",
+            after=self._edge_values(edge),
         )
         return edge
 
@@ -161,24 +197,28 @@ class DevGraph(GraphService):
         self, admin: CurrentUser, edge_id: uuid.UUID, data: EdgeUpdate
     ) -> GraphEdge:
         edge = find(self.store.edges, edge_id, "Edge")
+        before = self._edge_values(edge)
         if data.type_id:
             find(self.store.relation_types, data.type_id, "Relation type")
             edge.type_id = data.type_id
         if "description" in data.model_fields_set:
             edge.description = data.description
-        self.store.record(
-            admin,
-            "graph_edge",
-            edge_id,
-            "update",
-            after=data.model_dump(mode="json", exclude_unset=True),
+        self.store.record_changes(
+            admin, "graph_edge", edge_id, self._edge_label(edge), before, self._edge_values(edge)
         )
         return edge
 
     async def delete_edge(self, admin: CurrentUser, edge_id: uuid.UUID) -> None:
-        find(self.store.edges, edge_id, "Edge")
+        edge = find(self.store.edges, edge_id, "Edge")
         del self.store.edges[edge_id]
-        self.store.record(admin, "graph_edge", edge_id, "delete")
+        self.store.record(
+            admin,
+            "graph_edge",
+            edge_id,
+            self._edge_label(edge),
+            "delete",
+            before=self._edge_values(edge),
+        )
 
     async def relation_types(self) -> list[RelationType]:
         return list(self.store.relation_types.values())
@@ -188,7 +228,9 @@ class DevGraph(GraphService):
     ) -> RelationType:
         row = RelationType(id=uuid.uuid4(), is_builtin=False, **data.model_dump())
         self.store.relation_types[row.id] = row
-        self.store.record(admin, "relation_type", row.id, "create", after=data.model_dump())
+        self.store.record(
+            admin, "relation_type", row.id, row.name_en, "create", after=data.model_dump()
+        )
         return row
 
     async def update_relation_type(
@@ -199,7 +241,7 @@ class DevGraph(GraphService):
         before = {name: getattr(row, name) for name in changes}
         for name, value in changes.items():
             setattr(row, name, value)
-        self.store.record(admin, "relation_type", type_id, "update", before, changes)
+        self.store.record(admin, "relation_type", type_id, row.name_en, "update", before, changes)
         return row
 
     async def delete_relation_type(self, admin: CurrentUser, type_id: uuid.UUID) -> None:
@@ -207,4 +249,6 @@ class DevGraph(GraphService):
         if row.is_builtin or any(edge.type_id == type_id for edge in self.store.edges.values()):
             raise ApiError(409, "in_use", "The relation type is built in or still used")
         del self.store.relation_types[type_id]
-        self.store.record(admin, "relation_type", type_id, "delete", before={"name": row.name_en})
+        self.store.record(
+            admin, "relation_type", type_id, row.name_en, "delete", before={"name": row.name_en}
+        )

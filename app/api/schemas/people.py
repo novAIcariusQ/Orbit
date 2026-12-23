@@ -33,8 +33,10 @@ class PersonRelation(ApiModel):
 
     type_name_en: str
     type_name_pt: str
+    directed: bool = Field(description="False: `outgoing` says nothing, both sides are equal")
     outgoing: bool
     other_name: str
+    other_person_id: uuid.UUID | None = Field(description="Null when it is a department")
     description: str | None = None
 
 

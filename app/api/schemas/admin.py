@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import EmailStr, Field, model_validator
+from pydantic import AwareDatetime, EmailStr, Field, model_validator
 
 from app.api.schemas.auth import Role
 from app.api.schemas.common import ApiInput, ApiModel, PageQuery
@@ -76,8 +76,8 @@ class SyncError(ApiModel):
 class AuditQuery(PageQuery):
     actor: uuid.UUID | None = None
     entity: str | None = Field(None, max_length=64)
-    date_from: date | None = None
-    date_to: date | None = Field(None, description="Inclusive")
+    created_from: AwareDatetime | None = Field(None, description="Inclusive")
+    created_before: AwareDatetime | None = Field(None, description="Exclusive")
 
 
 class AuditEntry(ApiModel):
@@ -86,6 +86,9 @@ class AuditEntry(ApiModel):
     actor_name: str | None = Field(description="Null when a guest or the platform acted")
     entity: str
     entity_id: str
+    entity_label: str | None = Field(
+        description="What people called the object at the time; null in entries without a name"
+    )
     action: str
     before: dict[str, Any] | None
     after: dict[str, Any] | None

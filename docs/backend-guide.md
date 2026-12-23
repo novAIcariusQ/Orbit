@@ -49,6 +49,9 @@ Two foreign keys wait for your tables: `users.person_id` and `share_links.task_i
   board arrives as `PATCH /api/project-items/{item_id}`.
 * **Cyrillic from GitHub** is stored and returned as it is.
 * **The audit journal.** Call `write_audit_log(...)` for every change, in the same
-  transaction.
+  transaction. `entity_label`, `before` and `after` hold names, not ids: see section 4 of
+  `docs/session-contract.md`.
+* **Departments on the graph.** `GraphNode.department_ids` repeats the People card. The
+  department filter of the graph has no other source.
 * **5,000 tasks.** The list must answer within 300 ms: index `updated_at`, `state`
   and `repo_id`, use a GIN index for search, and avoid one query per row.

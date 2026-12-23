@@ -32,6 +32,8 @@ class AuditLog(Base):
     )
     entity: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     entity_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    # A copy, not a lookup: the object may be renamed or deleted later.
+    entity_label: Mapped[str | None] = mapped_column(String(300), nullable=True)
     action: Mapped[str] = mapped_column(String(32), nullable=False)
     before: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     after: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
