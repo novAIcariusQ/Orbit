@@ -15,7 +15,11 @@ export function openDialog({ title, content, kind = 'dialog', canClose = () => t
       result = value;
       dialog.close();
     };
-    const requestClose = async () => { if (await canClose()) close(); };
+    const requestClose = async () => {
+      // A request on its way cannot be taken back, so its answer has to be seen.
+      if (dialog.querySelector('[type="submit"][aria-busy="true"]')) return;
+      if (await canClose()) close();
+    };
     const titleId = uniqueId('dialog-title');
     const dialog = h('dialog', { class: kind, 'aria-labelledby': titleId },
       h('header', { class: 'dialog-header' },
@@ -37,6 +41,10 @@ export function openDialog({ title, content, kind = 'dialog', canClose = () => t
     document.body.append(dialog);
     dialog.showModal();
   });
+}
+
+export function closeDialogs() {
+  for (const dialog of [...document.querySelectorAll('dialog[open]')].reverse()) dialog.close();
 }
 
 // Resolves with true only when the user presses the action button.

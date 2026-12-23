@@ -114,6 +114,10 @@ main {
   color: var(--paper);
 }
 
+main:focus {
+  outline: none;
+}
+
 main {
   padding-block: 24px 48px;
 }
@@ -125,6 +129,12 @@ main {
   justify-content: space-between;
   gap: 12px var(--gap);
   margin-bottom: 20px;
+}
+
+/* Titles come from people: one long word must not widen the page. */
+.page-header h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 @media (width >= 768px) {
@@ -153,14 +163,25 @@ main {
   }
 
   .meta-date {
-    grid-column: 1 / -1;
+    grid-area: 2 / 1 / auto / span 2;
   }
 
   .meta-account {
-    order: -1;
+    grid-area: 1 / 1;
     justify-self: start;
     max-width: 100%;
     text-align: left;
+  }
+
+  .meta-account > a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .language {
+    grid-area: 1 / 2;
   }
 
   .language button {
@@ -178,8 +199,9 @@ main {
     background: var(--paper);
   }
 
+  /* Widths follow the words: "Organograma" does not fit into a fifth of 360px. */
   .tabs a {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
     min-height: 55px;
     padding-inline: 2px;

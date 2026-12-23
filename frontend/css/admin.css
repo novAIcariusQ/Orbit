@@ -1,0 +1,345 @@
+/* Administration: the row of tabs and what the tabs do not share with other screens. */
+
+.admin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.admin .panel {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+.admin-tabs {
+  position: relative; /* the tabs measure their place from here */
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-bottom: var(--frame);
+  scrollbar-width: none;
+}
+
+.admin-tabs a {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 44px;
+  padding: 4px 14px 0;
+  border-bottom: 4px solid transparent;
+  text-decoration: none;
+}
+
+.admin-tabs a:hover {
+  background: var(--wash-strong);
+}
+
+.admin-tabs a[aria-current] {
+  border-bottom-color: var(--ink);
+  font-weight: 700;
+}
+
+/* The scrolling row would cut off an outline drawn outside. */
+.admin-tabs a:focus-visible {
+  outline-offset: -3px;
+}
+
+.admin-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px var(--gap);
+}
+
+.admin-intro > p {
+  max-width: 90ch;
+}
+
+.admin-section,
+.admin-region {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.admin-region:focus {
+  outline: none;
+}
+
+.admin-table td {
+  overflow-wrap: anywhere;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow-wrap: normal;
+}
+
+/* The buttons speak for themselves on a card. */
+.admin-table td:has(> .row-actions)::before {
+  content: none;
+}
+
+/* GitHub */
+
+.sync-progress {
+  padding: 10px 14px;
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius);
+}
+
+.source-group,
+.line-choice {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+:is(.source-group, .line-choice) legend {
+  padding: 0;
+}
+
+.source-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 0 var(--gap);
+}
+
+.source-list .checkbox {
+  min-width: 0;
+}
+
+/* The knob is a border: forced colours replace backgrounds but keep borders. */
+.source-list [role="switch"] {
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border: var(--frame);
+  border-radius: var(--radius);
+  background: var(--paper);
+  appearance: none;
+  cursor: pointer;
+}
+
+.source-list [role="switch"]::before {
+  display: block;
+  width: 0;
+  margin: 3px;
+  border: 6px solid var(--ink);
+  border-radius: 2px;
+  content: "";
+}
+
+.source-list [role="switch"]:checked {
+  background: var(--ink);
+}
+
+.source-list [role="switch"]:checked::before {
+  margin-left: 21px;
+  border-color: var(--paper);
+}
+
+.source-list [role="switch"]:disabled {
+  opacity: 0.5;
+}
+
+/* Relation types */
+
+.line-sample {
+  flex: none;
+  width: 72px;
+  height: 16px;
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.line-sample path {
+  stroke: none;
+}
+
+.line-dashed line {
+  stroke-dasharray: 8 5;
+}
+
+.line-thick line {
+  stroke-width: 5;
+}
+
+.line-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  vertical-align: middle;
+}
+
+/* Journal */
+
+.audit-bar {
+  display: grid;
+  gap: var(--gap);
+}
+
+.audit-filters .form {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: start;
+}
+
+/* Level with the inputs: as far down as a label and its gap. */
+.audit-filters .form > .actions {
+  flex-wrap: nowrap;
+  padding-top: calc(var(--text-small) * 1.5 + 5px);
+}
+
+.audit-filter-button {
+  display: none;
+}
+
+.entity-id {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.audit-values {
+  display: grid;
+  gap: 4px;
+}
+
+.audit-values :is(dt, dd) {
+  display: inline;
+}
+
+.audit-values dt {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.audit-values dt::after {
+  content: ": ";
+}
+
+.audit-values summary {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.audit-values details p {
+  white-space: pre-wrap;
+}
+
+/* Only the values may break inside a word: short columns must keep theirs whole. */
+.admin-table tr:has(.audit-values) > td:not(:has(> .audit-values)) {
+  overflow-wrap: break-word;
+}
+
+/* Security */
+
+.admin-security {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  align-items: start;
+  gap: var(--gap);
+}
+
+.admin-security > .panel {
+  margin: 0;
+}
+
+.totp-step {
+  display: grid;
+  gap: 14px;
+}
+
+.qr {
+  width: min(220px, 100%);
+  border: var(--frame);
+  fill: var(--ink);
+  shape-rendering: crispEdges;
+}
+
+.totp-secret {
+  font-size: var(--text);
+  font-weight: 700;
+  user-select: all;
+}
+
+@media (width >= 1024px) {
+  .admin-table td:has(> .row-actions) {
+    width: 1%;
+  }
+
+  .admin-table td:has(> .audit-values) {
+    width: 30%;
+  }
+
+  .admin-table .row-actions {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (width < 1024px) {
+  .admin-table .row-actions {
+    padding-top: 6px;
+  }
+
+  /* On a card too, the old and the new values stand side by side. */
+  .admin-table tr:has(.audit-values) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gap);
+  }
+
+  .admin-table td:not(:has(> .audit-values)) {
+    grid-column: 1 / -1;
+  }
+
+  .audit-filters .form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .audit-filters .form > .actions {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+}
+
+@media (width < 768px) {
+  .admin-table tr:has(.audit-values) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row-actions .button {
+    min-height: 44px;
+  }
+
+  .admin-table td > a {
+    display: inline-block;
+    padding-block: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-intro .actions {
+    width: 100%;
+  }
+
+  .admin-intro .button {
+    flex: 1 1 auto;
+  }
+
+  .audit-filters {
+    display: none;
+  }
+
+  .audit-filter-button {
+    display: inline-flex;
+  }
+
+  .audit-values summary {
+    min-height: 44px;
+    align-content: center;
+  }
+}

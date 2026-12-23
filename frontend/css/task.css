@@ -1,0 +1,280 @@
+/* The task card. It stands in a side panel and on a page of its own, so its layout
+   follows its own width and not the width of the window. */
+
+.task-card {
+  container: task / inline-size;
+}
+
+.task-layout {
+  display: grid;
+  gap: 24px;
+}
+
+.task-side,
+.task-talk {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-width: 0;
+}
+
+.task-section {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding-top: 16px;
+  border-top: var(--frame);
+}
+
+@container task (inline-size >= 720px) {
+  .task-layout {
+    grid-template: "top top" "text side" "talk side" 1fr / minmax(0, 1fr) minmax(280px, 34%);
+    gap: var(--gap);
+  }
+
+  .task-top {
+    grid-area: top;
+  }
+
+  .task-text {
+    grid-area: text;
+  }
+
+  .task-side {
+    grid-area: side;
+  }
+
+  .task-talk {
+    grid-area: talk;
+  }
+
+  .task-side,
+  .task-talk {
+    gap: var(--gap);
+  }
+
+  .task-section {
+    padding: 20px;
+    border: var(--frame);
+    border-radius: var(--radius);
+  }
+}
+
+/* Top */
+
+.task-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px var(--gap);
+}
+
+.task-summary {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.task-card .task-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Fields */
+
+.task-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 32px;
+}
+
+.task-field-head > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.task-field-head > .button {
+  flex: none;
+}
+
+.task-field-head .label {
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.task-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.task-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+/* Initials and the badge stay without a line. */
+.task-person > .avatar + span {
+  text-decoration: underline;
+}
+
+.task-choice {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.task-choice > .picker {
+  width: 100%;
+}
+
+.task-card [aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.task-projects {
+  display: grid;
+  gap: 18px;
+}
+
+.task-projects:empty {
+  display: none;
+}
+
+.task-project {
+  display: grid;
+  gap: 10px;
+}
+
+.task-project + .task-project {
+  padding-top: 14px;
+  border-top: var(--line);
+}
+
+.task-project-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+}
+
+/* No field of a project is required, so there is nothing to tell apart. */
+.task-project-fields .optional {
+  display: none;
+}
+
+/* Comments and history */
+
+.task-card .comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.task-card .comment {
+  overflow-wrap: anywhere;
+}
+
+.task-history {
+  display: block;
+}
+
+.task-history > summary {
+  padding-block: 12px;
+  cursor: pointer;
+}
+
+.task-history[open] > summary {
+  margin-bottom: 6px;
+}
+
+.task-history > summary h2 {
+  display: inline;
+}
+
+/* Guest links */
+
+.share-address {
+  display: flex;
+  gap: 8px;
+}
+
+.share-active,
+.share-links {
+  display: grid;
+  gap: 12px;
+}
+
+.share-active {
+  padding-top: 16px;
+  border-top: var(--frame);
+}
+
+.share-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.share-link + .share-link {
+  padding-top: 12px;
+  border-top: var(--line);
+}
+
+.share-link > .button {
+  flex: none;
+}
+
+/* Two versions of one task */
+
+.versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px var(--gap);
+}
+
+.versions > h3 {
+  grid-column: 1 / -1;
+}
+
+.version {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 5px;
+  min-width: 0;
+}
+
+.version > .label {
+  font-size: var(--text-small);
+}
+
+.version-text {
+  max-height: 36dvh;
+  padding: 10px;
+  overflow-y: auto;
+  border: var(--frame);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.version-text mark {
+  background: var(--wash-strong);
+  color: inherit;
+  font-weight: 700;
+}

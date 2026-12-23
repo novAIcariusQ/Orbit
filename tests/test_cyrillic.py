@@ -152,6 +152,19 @@ async def test_body_too_large_to_inspect_is_refused(guarded_client: httpx.AsyncC
     assert response.status_code == 413
 
 
+async def test_imported_cyrillic_may_come_back_only_as_the_expected_value(
+    guarded_client: httpx.AsyncClient,
+) -> None:
+    cleaned = {"value": "hello", "expected_value": CYRILLIC}
+    typed = {"value": CYRILLIC, "expected_value": CYRILLIC}
+
+    accepted = await guarded_client.post("/echo", json=cleaned)
+    refused = await guarded_client.post("/echo", json=typed)
+
+    assert accepted.json() == cleaned
+    assert refused.json()["field"] == "value"
+
+
 async def test_webhook_prefix_is_exempt(guarded_client: httpx.AsyncClient) -> None:
     """GitHub sends real Cyrillic text in issue titles: those payloads must pass."""
     response = await guarded_client.post("/api/webhooks/github", json={"title": CYRILLIC})

@@ -32,12 +32,18 @@ export async function setLocale(locale) {
 }
 
 const lookup = (locale, key) =>
-  key.split('.').reduce((node, part) => node?.[part], dictionaries[locale]);
+  key.split('.').reduce(
+    // Keys may end with a name from the API, and "constructor" is a possible name.
+    (node, part) => (typeof node === 'object' && Object.hasOwn(node, part) ? node[part] : undefined),
+    dictionaries[locale],
+  );
 
 export const hasText = (key) => lookup(current, key) !== undefined;
 
 // Plural texts are objects such as {"one": "{count} task", "other": "{count} tasks"}.
 export function t(key, params = {}) {
+  // Parts of the page are built before the texts arrive; they refresh when they do.
+  if (!dictionaries[current]) return '';
   let text = lookup(current, key);
   if (text && typeof text === 'object') {
     text = text[new Intl.PluralRules(current).select(params.count)] ?? text.other;

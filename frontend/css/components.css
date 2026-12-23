@@ -147,6 +147,10 @@ textarea {
 
 [aria-invalid="true"] {
   border-style: dashed !important;
+}
+
+/* A field over the layer with marks stays transparent. */
+[aria-invalid="true"]:not(.marks-frame > *) {
   background: var(--wash) !important;
 }
 
@@ -216,12 +220,6 @@ input:is([type="checkbox"], [type="radio"]) {
   white-space: pre;
 }
 
-@media (width < 768px) {
-  .marks {
-    font-size: 1rem;
-  }
-}
-
 .marks mark {
   background: #cfcfcf;
   color: transparent;
@@ -239,18 +237,15 @@ input:is([type="checkbox"], [type="radio"]) {
 
 /* Picker */
 
-.picker-box {
-  position: relative;
-}
-
 .picker-list {
-  position: absolute;
-  z-index: 1;
-  inset: calc(100% - 2px) 0 auto;
+  position: fixed;
+  inset: auto;
+  padding: 0;
   max-height: 264px;
   overflow-y: auto;
   border: var(--frame);
   background: var(--paper);
+  color: var(--ink);
 }
 
 .picker-list li {
@@ -262,8 +257,14 @@ input:is([type="checkbox"], [type="radio"]) {
   cursor: pointer;
 }
 
-.picker-list li:is(:hover, .is-active) {
+.picker-list li:hover {
   background: var(--wash-strong);
+}
+
+/* What Enter takes: grey alone is too faint and belongs to the mouse. */
+.picker-list .is-active {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
 }
 
 .picker-list [aria-selected="true"]::before {
@@ -336,6 +337,14 @@ input:is([type="checkbox"], [type="radio"]) {
   font-size: 0.6875rem;
   font-weight: 700;
   object-fit: cover;
+}
+
+@media (width < 768px) {
+  .button-small,
+  .chip-remove {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 /* Dialogs, drawers, menus, messages */
@@ -589,6 +598,15 @@ dialog.drawer {
 
 main:has(> .narrow) {
   max-width: calc(640px + 2 * var(--edge));
+}
+
+/* The other side of a Markdown field */
+
+.markdown-preview {
+  min-height: 160px;
+  padding: 10px 12px;
+  border: 2px dashed var(--rule);
+  border-radius: var(--radius);
 }
 
 /* Rendered Markdown */

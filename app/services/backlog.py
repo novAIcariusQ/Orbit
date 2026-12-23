@@ -2,7 +2,7 @@
 
 Every write goes to GitHub first and reaches the local database only after GitHub
 accepted it. Use `github_failed(message)` when it did not and `conflict(current)`
-when `updated_at` in GitHub is newer than `expected_updated_at`.
+when GitHub no longer holds what the user was looking at.
 """
 
 from __future__ import annotations
@@ -89,7 +89,12 @@ class BacklogService(Service):
     async def update_project_item(
         self, user: CurrentUser, item_id: uuid.UUID, data: ProjectItemUpdate
     ) -> ProjectItem:
-        """Set one field. The board moves a card with this call on the Status field."""
+        """Set one field. The board moves a card with this call on the Status field.
+
+        Read the field from GitHub first. When it holds neither `data.expected_value`
+        nor `data.value`, change nothing and raise `conflict(current)` with the fresh
+        TaskDetail. `updated_at` cannot tell: a project field does not touch it.
+        """
         raise not_implemented("BacklogService.update_project_item")
 
     async def remove_project_item(self, user: CurrentUser, item_id: uuid.UUID) -> None:

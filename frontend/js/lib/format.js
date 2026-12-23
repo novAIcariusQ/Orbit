@@ -23,11 +23,28 @@ export const formatDate = (iso) =>
 
 export const formatToday = () => dateFormatter({ dateStyle: 'full' }).format(new Date());
 
-const UNITS = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]];
+const MINUTE = 60;
+const HOUR = 3600;
+const DAY = 86400;
+const MONTH = 30.44 * DAY;
+const YEAR = 365.25 * DAY;
 
+const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+// "Yesterday" is the calendar day before today, however many hours have passed.
 export function formatRelative(iso) {
-  const seconds = (new Date(iso) - Date.now()) / 1000;
-  const relative = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' });
-  const [unit, size] = UNITS.find(([, length]) => Math.abs(seconds) >= length) ?? ['minute', 60];
-  return relative.format(Math.round(seconds / size), unit);
+  const date = new Date(iso);
+  const seconds = (date - Date.now()) / 1000;
+  const age = Math.abs(seconds);
+  const inWords = (value, unit, numeric = 'always') =>
+    new Intl.RelativeTimeFormat(getLocale(), { numeric }).format(value, unit);
+  if (age < MINUTE) return inWords(0, 'second', 'auto');
+  if (age < HOUR) return inWords(Math.trunc(seconds / MINUTE), 'minute');
+  if (age < DAY) return inWords(Math.trunc(seconds / HOUR), 'hour');
+  if (age < MONTH) {
+    const days = Math.round((startOfDay(date) - startOfDay(new Date())) / 1000 / DAY);
+    return inWords(days, 'day', 'auto');
+  }
+  if (age < YEAR) return inWords(Math.trunc(seconds / MONTH), 'month');
+  return inWords(Math.trunc(seconds / YEAR), 'year');
 }

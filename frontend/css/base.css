@@ -25,6 +25,9 @@
   color: var(--ink);
   background: var(--paper);
   font: var(--text) / 1.5 Arial, Helvetica, sans-serif;
+
+  /* A control that gets the focus scrolls clear of the tabs at the bottom of a phone. */
+  scroll-padding-bottom: calc(var(--tabs-height) + env(safe-area-inset-bottom) + 8px);
 }
 
 *,
@@ -126,11 +129,13 @@ time {
     --tabs-height: 57px;
   }
 
-  /* Below 16px iOS zooms the page when a field gets the focus. */
+  /* Below 16px iOS zooms the page when a field gets the focus. The layer with marks
+     repeats the text of its field and has to keep the same size. */
   input,
   select,
-  textarea {
-    font-size: 1rem;
+  textarea,
+  .marks {
+    font-size: max(16px, 1rem);
   }
 }
 

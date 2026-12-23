@@ -61,7 +61,8 @@ The first administrator arrives in stage 3 (authentication):
 docker compose exec api python -m app.cli create-admin --login admin --email admin@example.org
 ```
 
-The API schema the frontend works against: `https://localhost/openapi.json`.
+The API schema the frontend works against: `https://localhost/openapi.json`
+(development only, production hides it).
 Interactive docs live at `/docs` in development only.
 
 ## Layout
@@ -79,8 +80,12 @@ Caddyfile, docker-compose.yml, Dockerfile, .env.example
 
 ## Documentation
 
+New to the team? Start with the [step-by-step guide in Russian](docs/guide-ru.md) for
+the backend and DevOps developers. The English documents below win where they differ.
+
 | Document | Contents |
 |---|---|
+| [`docs/guide-ru.md`](docs/guide-ru.md) | In Russian: setup without Docker, tasks and order of work for backend and DevOps |
 | `docs/api-guide.md` | Start here: how the API is built and how to fill in a method |
 | `docs/backend-guide.md` | What the backend developer implements, in which order |
 | `docs/devops-guide.md` | What the DevOps developer implements, what is already done |

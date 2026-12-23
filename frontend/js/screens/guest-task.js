@@ -5,11 +5,10 @@ import { h } from '../lib/dom.js';
 import { tr } from '../lib/i18n.js';
 import { renderMarkdown } from '../lib/markdown.js';
 import { timeElement } from '../lib/time.js';
-import { emptyState } from '../ui/states.js';
 
 export const invalidLink = () => ({
   title: tr('guest.link_invalid_title'),
-  content: h('div', { class: 'narrow' }, emptyState(tr('guest.link_invalid_title'), tr('guest.link_invalid_text'))),
+  content: h('div', { class: 'narrow' }, h('div', { class: 'state' }, h('p', null, tr('guest.link_invalid_text')))),
 });
 
 const fact = (label, value) => h('div', null, h('dt', null, label), h('dd', null, value));

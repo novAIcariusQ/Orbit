@@ -185,6 +185,53 @@ async def test_stale_edit_returns_the_fresh_task_and_changes_nothing(browser) ->
     assert fresh["title"] != "Mine"
 
 
+async def test_project_field_is_saved_only_over_the_value_the_user_saw(browser) -> None:
+    await sign_in(browser, "member")
+    project = (await browser.get("/api/backlog/filters")).json()["projects"][0]
+    board = (await browser.get(f"/api/projects/{project['id']}/board")).json()
+    field_id = board["status_field_id"]
+    chosen, stale, current = board["columns"][-3:]
+    # A title in brackets asks the dev server for a special answer.
+    card = next(row for row in current["cards"]["items"] if not row["title"].startswith("["))
+
+    async def move(expected: dict) -> httpx.Response:
+        edit = {"value": chosen["option_id"], "expected_value": expected["option_id"]}
+        path = f"/api/project-items/{card['item_id']}"
+        return await browser.patch(path, json={"field_id": field_id, **edit})
+
+    refused = await move(stale)
+    fresh = (await browser.get(f"/api/tasks/{card['id']}")).json()
+    applied = await move(current)
+    repeated = await move(stale)
+
+    assert refused.status_code == 409
+    assert refused.json()["current"] == fresh
+    assert fresh["project_items"][0]["values"][field_id] == current["option_id"]
+    assert applied.json()["values"][field_id] == chosen["option_id"]
+    assert repeated.status_code == 200  # GitHub holds the new value already
+
+
+async def test_second_of_two_decisions_is_refused_and_creates_no_task(browser) -> None:
+    await sign_in(browser, "admin")
+    queue = (await browser.get("/api/proposals", params={"status": "new"})).json()["items"]
+    proposal = next(row for row in queue if row["type"] == "task")
+    repository = (await browser.get("/api/backlog/filters")).json()["repositories"][0]
+
+    async def approve(title: str) -> httpx.Response:
+        task = {"repository_id": repository["id"], "title": title}
+        decision = {"expected_status": "new", "to_status": "approved", "task": task}
+        return await browser.post(f"/api/proposals/{proposal['id']}/decision", json=decision)
+
+    first = await approve("Written by the first admin")
+    second = await approve("Written by the second admin")
+    found = (await browser.get("/api/tasks", params={"q": "second admin"})).json()
+
+    assert first.status_code == 200
+    assert second.status_code == 409
+    assert second.json()["current"] == first.json()
+    assert found["total"] == 0
+
+
 async def test_audit_period_includes_its_start_and_excludes_its_end(browser) -> None:
     await sign_in(browser, "admin")
     await browser.post("/api/people", json={"name": "Period Person"})

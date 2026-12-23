@@ -15,7 +15,10 @@
 const routes = [];
 let view = null; // { route, screen, controller }
 let handlers = null;
-let leaveGuard = null;
+const leaveGuards = new Set();
+let turns = 0;
+let isOutdated = false; // the module of the screen could not be loaded
+let isStepAllowed = false; // the user agreed to the step in the history that comes next
 let index = history.state?.index ?? 0;
 const scrollPositions = new Map();
 
@@ -40,37 +43,56 @@ export const currentAddress = () => location.pathname + location.search;
 // Ask before leaving a form with unsaved text. `guard` returns a promise of true
 // to leave; call the returned function once the form is saved or gone.
 export function setLeaveGuard(guard) {
-  leaveGuard = guard;
-  return () => { if (leaveGuard === guard) leaveGuard = null; };
+  const entry = { guard };
+  leaveGuards.add(entry);
+  return () => { leaveGuards.delete(entry); };
 }
 
 async function mayLeave() {
-  if (!leaveGuard) return true;
-  if (!(await leaveGuard())) return false;
-  leaveGuard = null;
+  // Several unsaved forms with the same guard ask one question.
+  for (const guard of new Set([...leaveGuards].map((entry) => entry.guard))) {
+    if (!(await guard())) return false;
+  }
   return true;
 }
 
-export async function navigate(address, { replace = false } = {}) {
-  if (!(await mayLeave())) return;
+// `keepsText`: the screen takes the new address without touching what the user typed,
+// for example a filter next to a half-written comment. There is nothing to ask.
+export async function navigate(address, { replace = false, keepsText = false } = {}) {
+  if (!keepsText && !(await mayLeave())) return;
   scrollPositions.set(index, scrollY);
   if (!replace) index += 1;
   history[replace ? 'replaceState' : 'pushState']({ index }, '', address);
   await show();
 }
 
-export const reload = () => show({ rebuild: true });
+// A new release removes the old modules, and only a fresh page knows the new addresses.
+export const reload = () => (isOutdated ? location.reload() : show({ rebuild: true }));
+
+// True when the screen on the page took the new address. A failed update counts as
+// a refusal: the rebuild that follows shows the error with a retry.
+async function updated(screen, context) {
+  try {
+    return (await screen.update(context)) !== false;
+  } catch {
+    return false;
+  }
+}
 
 async function show({ rebuild = false, scroll = 0 } = {}) {
+  isOutdated = false;
+  const turn = (turns += 1);
   const found = match(location.pathname);
   const route = found?.route;
   const context = { params: found?.params ?? {}, query: currentQuery() };
 
   const redirect = handlers.redirect(route);
-  if (redirect) return navigate(redirect, { replace: true });
+  if (redirect) return navigate(redirect, { replace: true, keepsText: true });
 
   if (!rebuild && view?.screen?.update && view.route.load === route?.load) {
-    if ((await view.screen.update(context)) !== false) {
+    const isTaken = await updated(view.screen, context);
+    if (turn !== turns) return undefined; // the user has moved on meanwhile
+    if (isTaken) {
       view.route = route;
       return undefined;
     }
@@ -78,13 +100,21 @@ async function show({ rebuild = false, scroll = 0 } = {}) {
 
   view?.controller.abort();
   view?.screen?.destroy?.();
+  // What belonged to the old page ends with it; a rebuild carries typed text over.
+  if (!rebuild) {
+    leaveGuards.clear();
+    handlers.leaving();
+  }
   const controller = new AbortController();
   const mine = { route, controller, screen: null };
   view = mine;
   handlers.loading(route);
   try {
     if (!route) return handlers.missing();
-    const module = await route.load();
+    const module = await route.load().catch((error) => {
+      isOutdated = true;
+      throw error;
+    });
     const screen = await module.screen({ ...context, signal: controller.signal });
     if (view !== mine) {
       screen.destroy?.();
@@ -105,21 +135,29 @@ function onClick(event) {
     && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
   if (!link || !isPlain || event.defaultPrevented || link.target || link.hasAttribute('download')) return;
   if (link.origin !== location.origin || link.pathname.startsWith('/api/')) return;
-  if (link.hash && link.pathname === location.pathname) return;
   event.preventDefault();
+  if (link.hash && link.pathname === location.pathname) {
+    // Without a step in the history, which would count as leaving the page.
+    document.getElementById(link.hash.slice(1))?.focus();
+    return;
+  }
   navigate(link.pathname + link.search);
 }
 
 async function onPopState(event) {
   const target = event.state?.index ?? 0;
   if (target === index) return;
-  if (leaveGuard) {
+  if (leaveGuards.size && !isStepAllowed) {
     // The address has changed already: go back to it, ask, then repeat the step.
     const step = target - index;
     history.go(-step);
-    if (await mayLeave()) history.go(step);
+    if (await mayLeave()) {
+      isStepAllowed = true;
+      history.go(step);
+    }
     return;
   }
+  isStepAllowed = false;
   scrollPositions.set(index, scrollY);
   index = target;
   show({ scroll: scrollPositions.get(index) ?? 0 });
@@ -131,6 +169,6 @@ export function startRouter(shellHandlers) {
   history.replaceState({ index }, '');
   document.addEventListener('click', onClick);
   addEventListener('popstate', onPopState);
-  addEventListener('beforeunload', (event) => { if (leaveGuard) event.preventDefault(); });
+  addEventListener('beforeunload', (event) => { if (leaveGuards.size) event.preventDefault(); });
   return show();
 }

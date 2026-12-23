@@ -1,0 +1,162 @@
+/* The board: columns side by side, each scrolling on its own. */
+
+.board {
+  display: flex;
+  gap: 12px;
+  height: max(440px, 100dvh - 320px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.board-column {
+  display: flex;
+  flex: 1 0 232px;
+  flex-direction: column;
+  min-width: 0;
+  border: var(--frame);
+  border-radius: var(--radius);
+}
+
+.board-column > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: var(--frame);
+  background: var(--wash);
+}
+
+.board-column h2 {
+  min-width: 0;
+  font-size: var(--text);
+}
+
+.board-count {
+  flex: none;
+  font-size: var(--text-small);
+}
+
+.board-column.is-target {
+  background: var(--wash-strong);
+}
+
+.board-column.is-target > header {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.board-scroller {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.board-cards {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.board-card {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 12px 12px;
+  border: var(--frame);
+  border-radius: var(--radius);
+  background: var(--paper);
+  scroll-margin: 12px; /* the column stays whole when a card is scrolled into view */
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 170px;
+}
+
+.board-card > a {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.board-card > a:hover {
+  text-decoration: underline;
+}
+
+.board-card.is-dragged {
+  border-style: dashed;
+  background: var(--wash-strong);
+}
+
+.board-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 -12px -8px 0;
+  font-size: var(--text-small);
+}
+
+.board-card-head > .muted {
+  min-width: 0;
+}
+
+/* The card cuts off whatever sticks out, so the ring goes inside. */
+.board-card-head .icon-button {
+  flex: none;
+  outline-offset: -3px;
+}
+
+.board-card-people {
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-small);
+}
+
+.board-card-people li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.board-card-people .avatar {
+  width: 24px;
+  height: 24px;
+  border-width: 1px;
+  font-size: 0.625rem;
+  pointer-events: none; /* a picture would be dragged instead of the card */
+}
+
+.board-card-people span {
+  min-width: 0;
+}
+
+@media (width >= 768px) {
+  .board-card {
+    cursor: grab;
+  }
+}
+
+@media (width < 768px) {
+  .board {
+    height: calc(100svh - var(--tabs-height) - 24px);
+    margin-inline: calc(-1 * var(--edge));
+    padding-inline: var(--edge);
+    scroll-padding-inline: var(--edge);
+    scroll-snap-type: x mandatory;
+  }
+
+  .board-column {
+    flex: 0 0 85%;
+    scroll-snap-align: start;
+  }
+
+  .board-card > a {
+    padding-block: 11px;
+  }
+
+  .board-card-head {
+    margin-bottom: -19px;
+  }
+}

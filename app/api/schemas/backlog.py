@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
 
 from app.api.schemas.common import ApiInput, ApiModel, NamedOption, Page, PageQuery, PersonRef
 
@@ -160,6 +160,10 @@ class ProjectItemCreate(ApiInput):
 class ProjectItemUpdate(ApiInput):
     field_id: str
     value: FieldValue = Field(description="Null clears the field")
+    # Spaces stay: a trimmed copy would never equal the value in GitHub.
+    expected_value: Annotated[str, StringConstraints(strip_whitespace=False)] | float | None = (
+        Field(description="The value the user was looking at, null when the field was empty")
+    )
 
 
 class Comment(ApiModel):

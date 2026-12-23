@@ -32,6 +32,9 @@ from app.core.text import first_cyrillic_field, first_cyrillic_form_field
 
 FORM_CONTENT_TYPES = ("application/x-www-form-urlencoded",)
 BODY_CHECK_LIMIT = 8 * 1024 * 1024
+# The value the user saw in GitHub comes back only to be compared and is never stored.
+# With the ban on it, imported Cyrillic in a project field could not be replaced.
+ECHOED_FIELD = "expected_value"
 
 
 class CyrillicGuardMiddleware:
@@ -102,7 +105,10 @@ class CyrillicGuardMiddleware:
         try:
             if _is_json(content_type):
                 # Bytes, not text: json.loads detects UTF-16 and UTF-32 like FastAPI does.
-                return first_cyrillic_field(json.loads(body))
+                payload = json.loads(body)
+                if isinstance(payload, dict):
+                    payload.pop(ECHOED_FIELD, None)
+                return first_cyrillic_field(payload)
             return first_cyrillic_form_field(parse_qs(body.decode("utf-8")))
         except ValueError:
             # Malformed JSON or text is FastAPI's problem, not this middleware's.

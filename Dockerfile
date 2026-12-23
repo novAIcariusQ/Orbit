@@ -42,5 +42,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 # --forwarded-allow-ips: Caddy is the only public entry point, so the real client
 # address arrives in X-Forwarded-For. Without this flag every request looks like it
 # came from the proxy, which would break per-IP rate limiting and login lockout.
+# --no-access-log: addresses of guest pages, proposals and sign-in links contain their
+# secret tokens, and the database keeps only hashes of those for a reason.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", \
-     "--proxy-headers", "--forwarded-allow-ips", "*"]
+     "--proxy-headers", "--forwarded-allow-ips", "*", "--no-access-log"]

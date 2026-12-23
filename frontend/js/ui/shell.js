@@ -1,13 +1,14 @@
 // The page around every screen: masthead, meta bar, tabs and the heading.
 
 import { whenSignedOut } from '../lib/api.js';
+import { closeDialogs } from './dialog.js';
 import { h } from '../lib/dom.js';
 import { formatToday } from '../lib/format.js';
 import { getLocale, LOCALES, t, tr } from '../lib/i18n.js';
 import { currentAddress, navigate, reload } from '../lib/router.js';
 import { changeLocale, currentUser, forgetUser, isAdmin, signOut } from '../lib/session.js';
 import { menuButton } from './menu.js';
-import { emptyState, errorState, loadingState } from './states.js';
+import { emptyState, errorState, isMissing, loadingState } from './states.js';
 import { toast } from './toast.js';
 
 const TABS = [
@@ -21,7 +22,7 @@ const LOADING_DELAY = 200;
 const HOME = '/backlog';
 const GUEST_HOME = '/proposals/new';
 
-const main = h('main', { id: 'main' });
+const main = h('main', { id: 'main', tabindex: '-1' });
 const metaBar = h('div', { class: 'meta-bar' });
 const tabs = h('nav', { class: 'tabs', 'aria-label': tr('nav.sections') });
 let section = null;
@@ -93,6 +94,8 @@ const handlers = {
     if (route.access !== 'admin' || isAdmin()) return null;
     return route.section === 'proposals' ? GUEST_HOME : HOME;
   },
+  leaving: closeDialogs,
+
   loading() {
     clearTimeout(loadingTimer);
     main.setAttribute('aria-busy', 'true');
@@ -101,7 +104,7 @@ const handlers = {
   },
   ready: (route, screen) => show(route, screen.title, screen.content, screen.actions),
   failed: (route, error) => show(
-    route, tr(error.status === 404 ? 'errors.missing_title' : 'errors.title'), errorState(error, reload)),
+    route, tr(isMissing(error) ? 'errors.missing_title' : 'errors.title'), errorState(error, reload)),
   missing: () => show(null, tr('errors.missing_title'),
     emptyState(tr('errors.missing_page'), null, h('a', { class: 'button', href: '/' }, tr('common.home')))),
 };

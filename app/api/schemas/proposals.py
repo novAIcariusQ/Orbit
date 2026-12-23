@@ -79,6 +79,7 @@ class ProposalQuery(PageQuery):
 
 
 class ProposalDecision(ApiInput):
+    expected_status: ProposalState = Field(description="The status the admin was looking at")
     to_status: Literal["on_hold", "declined", "approved"]
     comment: str | None = Field(None, max_length=2000)
     task: TaskCreate | None = Field(None, description="Required to approve a `task` proposal")

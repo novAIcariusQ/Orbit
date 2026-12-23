@@ -12,7 +12,7 @@
 import { errorText } from '../lib/api.js';
 import { hasCyrillic, removeCyrillic, splitCyrillic } from '../lib/cyrillic.js';
 import { h, uniqueId } from '../lib/dom.js';
-import { t, tr } from '../lib/i18n.js';
+import { hasText, t, tr } from '../lib/i18n.js';
 import { announce } from './announcer.js';
 
 // The hint stands above the input: a phone keyboard would cover it below.
@@ -99,7 +99,7 @@ function clearProblem(control) {
 export function showProblem(control, text) {
   clearProblem(control);
   const problem = h('p', { class: 'field-problem', id: uniqueId('problem') }, text);
-  (control.closest('.field') ?? control.parentElement).append(problem);
+  (control.closest('.field, fieldset') ?? control.parentElement).append(problem);
   problems.set(control, problem);
   control.setAttribute('aria-invalid', 'true');
   describe(control);
@@ -107,10 +107,10 @@ export function showProblem(control, text) {
 
 function nativeProblem(control) {
   const { validity } = control;
-  if (validity.valueMissing) return t('errors.missing');
-  if (validity.tooShort) return t('errors.too_short', { count: control.minLength });
+  if (validity.valueMissing) return tr('errors.missing');
+  if (validity.tooShort) return tr('errors.too_short', { count: control.minLength });
   if (validity.customError) return control.validationMessage;
-  return t(control.type === 'email' ? 'errors.email' : 'errors.invalid');
+  return tr(control.type === 'email' ? 'errors.email' : 'errors.invalid');
 }
 
 function checkControl(control) {
@@ -119,7 +119,16 @@ function checkControl(control) {
   return control.validity.valid;
 }
 
-const controlsOf = (form) => [...form.elements].filter((control) => control.willValidate && control.type !== 'submit');
+// A group of radio buttons is one control: its first button carries the problem.
+function controlNamed(form, name) {
+  const found = form.elements.namedItem(name);
+  return found instanceof RadioNodeList ? found[0] : found;
+}
+
+const leaderOf = (control) => (control.type === 'radio' ? controlNamed(control.form, control.name) : control);
+
+const controlsOf = (form) => [...form.elements].filter((control) =>
+  control.willValidate && control.type !== 'submit' && leaderOf(control) === control);
 
 // Empty optional inputs become null; checkboxes booleans.
 export function readForm(form) {
@@ -133,30 +142,37 @@ export function readForm(form) {
   return values;
 }
 
+// A code without a text still tells which field to look at.
+const problemText = (code) => tr(hasText(`errors.${code}`) ? `errors.${code}` : 'errors.invalid');
+
 export function showFormError(form, error) {
   const byName = Object.entries(error.fields ?? {})
-    .map(([name, code]) => [form.elements.namedItem(name), code])
-    .filter(([control]) => control instanceof HTMLElement);
-  for (const [control, code] of byName) showProblem(control, t(`errors.${code}`));
+    .map(([name, code]) => [controlNamed(form, name), code])
+    .filter(([control]) => control);
+  for (const [control, code] of byName) showProblem(control, problemText(code));
   if (byName.length) byName[0][0].focus();
   form.querySelector(':scope > .form-error')?.remove();
   if (byName.length) return;
-  const message = h('p', { class: 'form-error', tabindex: '-1' }, errorText(error));
+  const message = h('p', { class: 'form-error', tabindex: '-1' }, () => errorText(error));
   form.querySelector(':scope > .actions').before(message);
   message.focus();
 }
 
 export function buildForm({ fields, submit, onSubmit, extraActions = [], ...props }) {
   const button = h('button', { type: 'submit', class: 'button button-primary' }, submit);
+  const others = [extraActions].flat().filter((action) => action instanceof HTMLButtonElement);
+  const setDisabled = (isDisabled) => { for (const each of [button, ...others]) each.disabled = isDisabled; };
   const form = h('form', { class: 'form', novalidate: true, ...props },
     fields, h('div', { class: 'actions' }, extraActions, button));
 
   // Speak up when the user leaves a field, not while typing; take it back at once.
   form.addEventListener('change', ({ target }) => {
-    if (target.willValidate && !checkControl(target)) announce(problems.get(target).textContent);
+    const control = leaderOf(target);
+    if (control.willValidate && !checkControl(control)) announce(problems.get(control).textContent);
   });
   form.addEventListener('input', ({ target }) => {
-    if (problems.has(target) && target.validity.valid) clearProblem(target);
+    const control = leaderOf(target);
+    if (problems.has(control) && control.validity.valid) clearProblem(control);
   });
 
   form.addEventListener('submit', async (event) => {
@@ -168,15 +184,17 @@ export function buildForm({ fields, submit, onSubmit, extraActions = [], ...prop
       wrong[0].focus();
       return;
     }
-    button.disabled = true;
+    setDisabled(true);
     button.setAttribute('aria-busy', 'true');
     try {
       await onSubmit(readForm(form), form);
     } catch (error) {
       if (error.name !== 'AbortError') showFormError(form, error);
     } finally {
-      button.disabled = false;
+      setDisabled(false);
       button.removeAttribute('aria-busy');
+      // A button loses the focus while it is disabled.
+      if (form.isConnected && document.activeElement === document.body) button.focus({ preventScroll: true });
     }
   });
   return form;

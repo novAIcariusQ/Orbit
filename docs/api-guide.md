@@ -60,7 +60,7 @@ Validation errors keep FastAPI's own shape, a list in `detail`.
 | 401 | `not_signed_in` | Sent to the login page |
 | 403 | `forbidden`, `csrf_failed` | Not allowed |
 | 404 | `not_found`, `link_invalid` | Nothing here |
-| 409 | `conflict` | Changed in GitHub; `current` holds the fresh task |
+| 409 | `conflict` | Changed in GitHub; `current` holds the fresh `TaskDetail` |
 | 422 | `cyrillic_not_allowed` | Hint under `field` |
 | 429 | `rate_limited` | Wait `retry_after` seconds |
 | 501 | `not_implemented` | The method is still a stub |
@@ -76,6 +76,15 @@ statuses the key is `name_key(name)` from `app/api/schemas/common.py`.
 **PATCH changes only what was sent.** Use `data.model_fields_set`: a missing key
 means "leave it", `null` means "clear it". The interface sends changed fields only,
 so a task with an imported Cyrillic title can still get a new status.
+
+**A change names what the user saw.** A task sends `expected_updated_at`. A project
+field sends `expected_value`, because in GitHub it does not touch `updated_at` of the
+issue; the key is required, and `null` means "it was empty". When GitHub holds something
+else, answer 409 `conflict`. The user then applies the change on top, which repeats the
+request with the value from `current`, or drops it. A field that already holds the new
+value is no conflict. A decision on a proposal sends `expected_status`; when another
+administrator was faster, answer 409 `already_decided` with the fresh proposal in
+`current` and create no task.
 
 **Lists** come as `{items, total, page, page_size}`, 50 rows by default, 100 at most.
 

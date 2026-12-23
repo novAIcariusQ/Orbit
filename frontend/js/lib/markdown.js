@@ -4,6 +4,7 @@
 import DOMPurify from '../../vendor/dompurify.js';
 import MarkdownIt from '../../vendor/markdown-it.js';
 import { h } from './dom.js';
+import { tr } from './i18n.js';
 
 const parser = new MarkdownIt({ html: false, linkify: true, breaks: true });
 
@@ -19,40 +20,48 @@ const ALLOWED = {
 
 const TASK_MARK = /^\[([ xX])\]\s+/;
 
-function showCheckboxes(root) {
-  for (const item of root.querySelectorAll('li')) {
+function showCheckboxes(parts) {
+  for (const item of parts.querySelectorAll('li')) {
     const text = document.createTreeWalker(item, NodeFilter.SHOW_TEXT).nextNode();
     const mark = text?.data.match(TASK_MARK);
     if (!mark) continue;
+    const isDone = mark[1] !== ' ';
     text.data = text.data.slice(mark[0].length);
-    text.before(h('input', { type: 'checkbox', checked: mark[1] !== ' ', disabled: true }));
+    text.before(h('input', {
+      type: 'checkbox', checked: isDone, disabled: true, 'aria-label': tr(isDone ? 'common.item_done' : 'common.item_not_done'),
+    }));
     item.classList.add('checklist-item');
   }
+}
+
+function linkInsteadOf(image) {
+  const address = image.getAttribute('src');
+  return h('a', { href: address }, image.alt || address);
 }
 
 // Guests write proposals: a picture there could tell a stranger's server who reads
 // it and when, so `showImages: false` turns pictures into links.
 export function renderMarkdown(source, { showImages = true } = {}) {
-  const root = h('div', { class: 'markdown' });
-  root.append(DOMPurify.sanitize(parser.render(source), ALLOWED));
-  if (!showImages) {
-    for (const image of root.querySelectorAll('img')) {
-      image.replaceWith(h('a', { href: image.src }, image.alt || image.src));
-    }
+  // Still outside the page: a picture is requested the moment it enters, so it has
+  // to be settled here.
+  const parts = DOMPurify.sanitize(parser.render(source), ALLOWED);
+  for (const image of parts.querySelectorAll('img')) {
+    if (showImages) {
+      image.loading = 'lazy';
+      image.referrerPolicy = 'no-referrer';
+    } else image.replaceWith(linkInsteadOf(image));
   }
-  for (const link of root.querySelectorAll('a')) {
+  for (const link of parts.querySelectorAll('a')) {
     link.target = '_blank';
     link.rel = 'noopener noreferrer nofollow';
   }
-  for (const image of root.querySelectorAll('img')) {
-    image.loading = 'lazy';
-    image.referrerPolicy = 'no-referrer';
-  }
-  for (const table of root.querySelectorAll('table')) {
+  for (const table of parts.querySelectorAll('table')) {
     const scroller = h('div', { class: 'table-scroll', tabindex: '0' });
     table.replaceWith(scroller);
     scroller.append(table);
   }
-  showCheckboxes(root);
-  return root;
+  // Wide code scrolls sideways, and not every browser lets the keyboard do that by itself.
+  for (const code of parts.querySelectorAll('pre')) code.tabIndex = 0;
+  showCheckboxes(parts);
+  return h('div', { class: 'markdown' }, parts);
 }
