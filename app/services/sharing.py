@@ -12,6 +12,7 @@ from app.api.errors import ApiError, not_found
 from app.api.schemas.sharing import GuestTask, ShareLink, ShareLinkCreate, ShareLinkCreated
 from app.db.audit import write_audit_log
 from app.db.session import get_session
+from app.models.product import Task
 from app.models.share_link import ShareLink as ShareLinkRow
 from app.models.user import User
 from app.security import tokens
@@ -82,17 +83,14 @@ class SharingService(Service):
         return [await self._link(row, task.title) for row in rows]
 
     async def list_active(self) -> list[ShareLink]:
+        """Every active link, also to tasks of excluded repositories: they can be revoked."""
         result = await self.session.execute(
-            select(ShareLinkRow)
+            select(ShareLinkRow, Task.title)
+            .join(Task, Task.id == ShareLinkRow.task_id)
             .where(self._active_clause())
             .order_by(ShareLinkRow.created_at.desc())
         )
-        rows = list(result.scalars())
-        links: list[ShareLink] = []
-        for row in rows:
-            task = await self.backlog.get_task(row.task_id)
-            links.append(await self._link(row, task.title))
-        return links
+        return [await self._link(row, title) for row, title in result.all()]
 
     async def revoke(self, user: CurrentUser, link_id: uuid.UUID) -> None:
         """Admins revoke any link, members only their own: ApiError(403, "forbidden", ...)."""

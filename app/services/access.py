@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from app.api.errors import ApiError, not_found
 from app.api.schemas.admin import Account, AccountCreate, AuditEntry, AuditQuery
@@ -28,13 +28,12 @@ class AccessService(Service):
     async def allow(self, admin: CurrentUser, data: AccountCreate) -> Account:
         """Raise ApiError(409, "already_exists", ...) for a known login or address."""
         email = data.email.lower() if data.email else None
-        known = await self.session.execute(
-            select(User).where(
-                (data.github_login is not None and User.github_login == data.github_login)
-                | (email is not None and User.email == email)
-            )
-        )
-        if known.scalar_one_or_none() is not None:
+        same = []
+        if data.github_login is not None:
+            same.append(func.lower(User.github_login) == data.github_login.lower())
+        if email is not None:
+            same.append(User.email == email)
+        if await self.session.scalar(select(User.id).where(or_(*same)).limit(1)) is not None:
             raise ApiError(409, "already_exists", "Already on the allowlist")
 
         row = User(
