@@ -27,8 +27,9 @@ class ShareLink(TimestampMixin, Base):
         unique=True,
         nullable=False,
     )
-    # FK to tasks.id arrives together with the Task model (backend developer).
-    task_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False, index=True)
+    task_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tasks.id", ondelete="CASCADE"), index=True
+    )
     created_by: Mapped[uuid.UUID] = mapped_column(
         Uuid,
         ForeignKey("users.id", ondelete="CASCADE"),

@@ -7,8 +7,7 @@ administrator added the GitHub login or the e-mail address to the allowlist, so
 this table *is* the allowlist. Signing in fills the row in.
 
 `person_id` points at the People card and `github_token_*` hold the user's OAuth
-token: both belong to seams with other zones. The foreign key to `persons` is
-added once that model lands, and the encryption scheme for the token and the TOTP
+token: both belong to seams with other zones. The encryption scheme for the token and the TOTP
 secret is decided in stage 3.
 """
 
@@ -22,6 +21,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    ForeignKey,
     Integer,
     String,
     Text,
@@ -48,8 +48,9 @@ class User(TimestampMixin, Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    # FK to persons.id arrives together with the Person model (backend developer).
-    person_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)
+    person_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("persons.id", ondelete="SET NULL")
+    )
 
     # Administrator sign-in at /admin/login; members have none.
     login: Mapped[str | None] = mapped_column(String(LOGIN_MAX), unique=True)

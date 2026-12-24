@@ -55,6 +55,8 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://orbit:orbit@db:5432/orbit}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    volumes:
+      - ./secrets:/app/secrets:ro
     depends_on:
       db:
         condition: service_healthy
@@ -80,6 +82,8 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://orbit:orbit@db:5432/orbit}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    volumes:
+      - ./secrets:/app/secrets:ro
     command: ["arq", "app.worker.WorkerSettings"]
     # The image carries a HEALTHCHECK for /healthz, but the worker serves no HTTP.
     # It has no endpoint of its own, so the inherited check is disabled here.
