@@ -160,6 +160,12 @@ def status_field(fields: list[dict]) -> dict | None:
     )
 
 
+def field_text(field: dict | None, value: Any) -> Any:
+    """A project field value as people read it: the option name instead of its id."""
+    options = (field or {}).get("options", [])
+    return next((option["name"] for option in options if option["id"] == value), value)
+
+
 def project_value(row: dict) -> tuple[str | None, Any]:
     field = (row.get("field") or {}).get("id")
     for key in ("optionId", "iterationId", "date", "number", "text"):

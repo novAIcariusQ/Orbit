@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import uuid
+from contextlib import suppress
 from datetime import date
 
 import httpx
@@ -31,7 +32,13 @@ from app.api.schemas.backlog import (
     ProjectItem as ItemView,
 )
 from app.api.schemas.common import NamedOption, Page, name_key
-from app.integrations.github import GitHub, item_values, repository_path, status_field
+from app.integrations.github import (
+    GitHub,
+    field_text,
+    item_values,
+    repository_path,
+    status_field,
+)
 from app.models import (
     AuditLog,
     GitHubSyncError,
@@ -69,6 +76,12 @@ from app.services.product import (
     visible_project,
     visible_tasks,
 )
+
+
+def _event_text(value) -> str | None:
+    if isinstance(value, list):
+        return ", ".join(value) or None
+    return None if value is None else str(value)
 
 
 def available_repo():
@@ -306,9 +319,9 @@ class BacklogService(Service):
         user: CurrentUser,
         task: Task,
         description: str,
-    ) -> bool:
+    ) -> None:
         if user.github_token or task.kind == "draft":
-            return False
+            return
         try:
             token = await client.token(task.organization.installation_id)
             await client.request(
@@ -324,8 +337,8 @@ class BacklogService(Service):
                     message=f"Issue #{task.number} updated; attribution failed: {error}",
                 )
             )
-            return False
-        return True
+            return
+        await self._refresh_issue(client, token, task)
 
     async def create_task(self, user: CurrentUser, data: TaskCreate) -> TaskDetail:
         return await self._create_issue(user, data, commit=True)
@@ -415,12 +428,7 @@ class BacklogService(Service):
             fields["body"] = await self._attributed(user, data.body or "")
         if fields:
             response = await client.request("PATCH", path, token, json=fields)
-            raw = response.json()
-            if "body" not in fields and await self._attribute_change(
-                client, user, task, "Updated in Orbit."
-            ):
-                raw["comments"] = raw.get("comments", 0) + 1
-            task = await store_issue(self.session, repo, raw, imported=False)
+            task = await store_issue(self.session, repo, response.json(), imported=False)
             await audit(
                 self.session,
                 user,
@@ -431,6 +439,8 @@ class BacklogService(Service):
                 before=before,
                 after=issue_snapshot(task),
             )
+            if "body" not in fields:
+                await self._attribute_change(client, user, task, "Updated in Orbit.")
 
     async def _update_draft(self, client, token, user, task, data) -> None:
         fields = data.model_fields_set - {"expected_updated_at"}
@@ -512,20 +522,23 @@ class BacklogService(Service):
                 token,
                 json={"body": await self._attributed(user, data.body)},
             )
-        comment = comment_view(result.json())
-        await self._increase_comment_count(task.id)
+            comment = comment_view(result.json())
+            await self._refresh_issue(client, token, task)
         await audit(
             self.session, user, "task", task, task.title, "comment", after={"comment": comment.body}
         )
         await self.session.commit()
         return comment
 
-    async def _increase_comment_count(self, task_id: uuid.UUID) -> None:
-        await self.session.execute(
-            Task.__table__.update()
-            .where(Task.id == task_id)
-            .values(comments_count=Task.comments_count + 1),
-        )
+    async def _refresh_issue(self, client: GitHub, token: str, task: Task) -> None:
+        """Take over the issue after a comment: GitHub moves its `updated_at`.
+
+        With the old time the next edit of the task would look like a conflict. The
+        comment is already published, so a failed read is left to the webhook.
+        """
+        with suppress(ApiError):
+            response = await client.request("GET", issue_path(task), token)
+            await store_issue(self.session, task.repository, response.json())
 
     async def history(self, task_id: uuid.UUID) -> list[TaskEvent]:
         task = await self._task(task_id)
@@ -545,8 +558,8 @@ class BacklogService(Service):
                             id=f"{entry.id}:{field}",
                             actor=login or github_login or email,
                             field=field,
-                            before=str(before[field]) if before.get(field) is not None else None,
-                            after=str(after[field]) if after.get(field) is not None else None,
+                            before=_event_text(before.get(field)),
+                            after=_event_text(after.get(field)),
                             created_at=entry.created_at,
                         )
                     )
@@ -566,13 +579,13 @@ class BacklogService(Service):
         if existing:
             return existing
         item = await store_item(self.session, project, task, remote_id, {})
-        if attribute and await self._attribute_change(
-            client,
-            user,
-            task,
-            f"Added to project {project.title}.",
-        ):
-            await self._increase_comment_count(task.id)
+        if attribute:
+            await self._attribute_change(
+                client,
+                user,
+                task,
+                f"Added to project {project.title}.",
+            )
         await audit(
             self.session,
             user,
@@ -646,13 +659,12 @@ class BacklogService(Service):
                     token,
                     input=params,
                 )
-                if await self._attribute_change(
+                await self._attribute_change(
                     client,
                     user,
                     task,
                     f"Updated {field['name']} in project {project.title}.",
-                ):
-                    await self._increase_comment_count(task.id)
+                )
                 await audit(
                     self.session,
                     user,
@@ -660,8 +672,8 @@ class BacklogService(Service):
                     task,
                     task.title,
                     "project_field",
-                    before={field["name"]: old},
-                    after={field["name"]: data.value},
+                    before={field["name"]: field_text(field, old)},
+                    after={field["name"]: field_text(field, data.value)},
                 )
             item = await store_item(self.session, project, task, item.github_id, values)
         output = project_item(item)
@@ -709,13 +721,12 @@ class BacklogService(Service):
                 token,
                 input={"projectId": project.github_id, "itemId": item.github_id},
             )
-            if await self._attribute_change(
+            await self._attribute_change(
                 client,
                 user,
                 task,
                 f"Removed from project {project.title}.",
-            ):
-                await self._increase_comment_count(task.id)
+            )
         await self.session.delete(item)
         await audit(
             self.session,
