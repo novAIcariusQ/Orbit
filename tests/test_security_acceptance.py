@@ -6,6 +6,8 @@ deactivation, the Cyrillic guard, proposal anti-spam, and guest links.
 
 from __future__ import annotations
 
+import hmac
+import json
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -17,15 +19,13 @@ from redis.asyncio import Redis
 from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.api.schemas.backlog import OrganizationRef, RepositoryRef, TaskDetail
 from app.core import redis as redis_module
 from app.core.config import get_settings
 from app.db import session as db_session
 from app.main import app
-from app.models.user import User
+from app.models import Org, Repo, Task, User
 from app.security import antispam, sessions
 from app.security.password import hash_password
-from app.services.backlog import BacklogService
 
 CYRILLIC = "\u043f\u0440\u0438\u0432\u0435\u0442"
 PASSWORD = "acceptance-test-password"
@@ -129,11 +129,32 @@ async def accounts(database, cache):
 
 
 @pytest.fixture
-async def fake_backlog(database):
-    task = _sample_task()
-    app.dependency_overrides[BacklogService] = lambda: _FakeBacklog(task)
-    yield task
-    app.dependency_overrides.pop(BacklogService, None)
+async def sample_task(database):
+    # The guest link must reference an existing task.
+    org = Org(github_id=10001, installation_id=10002, login="orbit")
+    repo = Repo(github_id=10003, organization=org, name="orbit")
+    now = datetime.now(UTC)
+    task = Task(
+        github_id=str(uuid.uuid4()),
+        organization=org,
+        repository=repo,
+        number=7,
+        title="Acceptance task",
+        state="open",
+        created_at=now,
+        updated_at=now,
+    )
+    async with database() as session:
+        session.add(task)
+        await session.commit()
+    try:
+        yield task
+    finally:
+        async with database() as session:
+            for record in (task, repo, org):
+                await session.delete(record)
+                await session.flush()
+            await session.commit()
 
 
 async def _clear_rate_limits(client: Redis) -> None:
@@ -159,44 +180,6 @@ async def _sign_in(client: httpx.AsyncClient, account: Account) -> httpx.Respons
 def _wrong_totp(secret: str) -> str:
     current = pyotp.TOTP(secret).now()
     return "000000" if current != "000000" else "111111"
-
-
-class _FakeBacklog:
-    def __init__(self, task: TaskDetail) -> None:
-        self._task = task
-
-    async def get_task(self, task_id: uuid.UUID) -> TaskDetail:
-        return self._task
-
-    async def list_comments(self, task_id: uuid.UUID) -> list:
-        return []
-
-
-def _sample_task() -> TaskDetail:
-    organization = OrganizationRef(id=uuid.uuid4(), login="orbit")
-    moment = datetime.now(UTC)
-    return TaskDetail(
-        id=uuid.uuid4(),
-        kind="issue",
-        number=7,
-        title="Acceptance task",
-        state="open",
-        organization=organization,
-        repository=RepositoryRef(
-            id=uuid.uuid4(), name="orbit", organization_id=organization.id
-        ),
-        labels=[],
-        assignees=[],
-        milestone=None,
-        status=None,
-        comments_count=0,
-        created_at=moment,
-        updated_at=moment,
-        body="Body of the acceptance task",
-        author=None,
-        github_url=None,
-        project_items=[],
-    )
 
 
 async def test_admin_login_locks_the_account_after_five_failures(browser, accounts) -> None:
@@ -307,15 +290,23 @@ async def test_a_cyrillic_filter_is_refused_with_its_name(browser) -> None:
     assert response.json()["field"] == "q"
 
 
-async def test_a_webhook_body_is_not_inspected(browser) -> None:
+async def test_a_webhook_body_is_not_inspected(browser, monkeypatch) -> None:
     client = await browser()
-
-    response = await client.post("/api/webhooks/github", json={"issue": {"title": CYRILLIC}})
-
-    # The interface answers every leftover address, so the status is 405, not 404.
-    # What matters is that the guard let the body through: no 422 and no field name.
-    assert response.status_code != 422
-    assert "cyrillic_not_allowed" not in response.text
+    secret = "test-webhook-secret"
+    monkeypatch.setattr(get_settings(), "github_webhook_secret", secret)
+    body = json.dumps({"issue": {"title": CYRILLIC}}, ensure_ascii=False).encode()
+    signature = hmac.digest(secret.encode(), body, "sha256").hex()
+    response = await client.post(
+        "/api/webhooks/github",
+        content=body,
+        headers={
+            "Content-Type": "application/json",
+            "X-GitHub-Event": "ping",
+            "X-GitHub-Delivery": str(uuid.uuid4()),
+            "X-Hub-Signature-256": f"sha256={signature}",
+        },
+    )
+    assert response.status_code == 202
 
 
 async def test_the_signed_form_token_proves_the_fill_time(browser) -> None:
@@ -353,14 +344,14 @@ async def test_the_sixth_proposal_from_one_address_is_refused(cache) -> None:
 
 
 async def test_a_guest_link_counts_views_and_stops_after_revocation(
-    browser, accounts, fake_backlog
+    browser, accounts, sample_task
 ) -> None:
     member = await accounts(role="member", password=PASSWORD)
     client = await browser()
     await _sign_in(client, member)
 
     created = await client.post(
-        f"/api/tasks/{fake_backlog.id}/share-links", json={"show_comments": False}
+        f"/api/tasks/{sample_task.id}/share-links", json={"show_comments": False}
     )
     assert created.status_code == 201
     link = created.json()
@@ -369,9 +360,9 @@ async def test_a_guest_link_counts_views_and_stops_after_revocation(
     guest = await browser()
     opened = await guest.get(f"/api/guest/tasks/{link['token']}")
     assert opened.status_code == 200
-    assert opened.json()["title"] == fake_backlog.title
+    assert opened.json()["title"] == sample_task.title
 
-    listed = await client.get(f"/api/tasks/{fake_backlog.id}/share-links")
+    listed = await client.get(f"/api/tasks/{sample_task.id}/share-links")
     assert listed.json()[0]["views"] == 1
 
     revoked = await client.delete(f"/api/share-links/{link['id']}")
@@ -382,14 +373,14 @@ async def test_a_guest_link_counts_views_and_stops_after_revocation(
     assert gone.json()["code"] == "link_invalid"
 
 
-async def test_an_expired_guest_link_is_refused(browser, accounts, fake_backlog) -> None:
+async def test_an_expired_guest_link_is_refused(browser, accounts, sample_task) -> None:
     member = await accounts(role="member", password=PASSWORD)
     client = await browser()
     await _sign_in(client, member)
 
     expired_at = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
     created = await client.post(
-        f"/api/tasks/{fake_backlog.id}/share-links",
+        f"/api/tasks/{sample_task.id}/share-links",
         json={"show_comments": False, "expires_at": expired_at},
     )
     assert created.status_code == 201

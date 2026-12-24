@@ -45,7 +45,9 @@ MEMBER_PREFIXES += ("/api/project-items", "/api/projects", "/api/share-links/{li
 ROUTES = sorted(
     (method, route.path)
     for route in app.routes
-    if isinstance(route, APIRoute) and route.path.startswith("/api/")
+    if isinstance(route, APIRoute)
+    and route.path.startswith("/api/")
+    and not route.path.startswith("/api/webhooks/")
     for method in route.methods
 )
 

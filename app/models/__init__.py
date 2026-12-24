@@ -10,7 +10,45 @@ Every model must be imported here: Alembic builds the schema from Base.metadata
 """
 
 from app.models.audit_log import AuditLog
+from app.models.product import (
+    Department,
+    GitHubSyncError,
+    GraphEdge,
+    GraphNode,
+    Org,
+    Person,
+    PersonDepartment,
+    Project,
+    ProjectItem,
+    Proposal,
+    ProposalReview,
+    RelationType,
+    Repo,
+    Task,
+    TaskAssignment,
+    WebhookDelivery,
+)
 from app.models.share_link import ShareLink
 from app.models.user import User
 
-__all__ = ["AuditLog", "ShareLink", "User"]
+__all__ = [
+    "AuditLog",
+    "Department",
+    "GitHubSyncError",
+    "GraphEdge",
+    "GraphNode",
+    "Org",
+    "Person",
+    "PersonDepartment",
+    "Project",
+    "ProjectItem",
+    "Proposal",
+    "ProposalReview",
+    "RelationType",
+    "Repo",
+    "ShareLink",
+    "Task",
+    "TaskAssignment",
+    "User",
+    "WebhookDelivery",
+]

@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import install_error_handler
 from app.api.routes import api_router
+from app.api.routes.github_webhook import router as github_webhooks
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.redis import ping_redis
@@ -67,6 +68,7 @@ if settings.cors_origins:
 
 install_error_handler(app)
 app.include_router(api_router)
+app.include_router(github_webhooks)
 
 
 @app.get("/healthz", tags=["service"], summary="Liveness: the process is alive")

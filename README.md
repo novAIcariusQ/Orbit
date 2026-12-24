@@ -65,6 +65,31 @@ The API schema the frontend works against: `https://localhost/openapi.json`
 (development only, production hides it).
 Interactive docs live at `/docs` in development only.
 
+## Connect GitHub App
+
+1. Set `GITHUB_APP_ID`, `GITHUB_APP_SLUG` and `GITHUB_WEBHOOK_SECRET` in `.env`.
+   Place the App private key at `secrets/github-app.pem`. Compose mounts that
+   directory read-only in the API and worker containers. The key must be
+   readable by the container user (UID 10001).
+2. Give the App Issues read/write, Metadata read, Members read and organisation
+   Projects read/write. Install it in each connected organisation.
+3. Set the webhook URL to `https://<domain>/api/webhooks/github`. Enable issue,
+   issue-comment, label, milestone, repository, member, organisation,
+   installation and Projects v2 webhooks for the enabled permissions.
+4. Apply the migrations and run both `api` and `worker`. The worker discovers
+   installations on startup and reconciles every 15 minutes. **Admin → GitHub**
+   can also schedule a reconciliation and display its errors.
+
+The OAuth token is provided by the authentication service through `CurrentUser`.
+Proposal status email uses the configured SMTP server and the public `DOMAIN`.
+
+The PostgreSQL integration tests use a migrated, isolated database and mock the
+GitHub HTTP endpoints:
+
+```sh
+ORBIT_PRODUCT_INTEGRATION=1 pytest
+```
+
 ## Layout
 
 ```
