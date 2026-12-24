@@ -84,7 +84,7 @@ class DevAuth(AuthService):
                 return self._issue(account.id), state
         raise ApiError(403, "not_allowed", "The login is not on the allowlist")
 
-    async def request_email_code(self, email: str) -> None:
+    async def request_email_code(self, email: str, client_ip: str = "") -> None:
         token = secrets.token_urlsafe(32)
         self.mailed[token] = email.lower()
         log.info("mail to %s: code %s or /login/email?token=%s", email, CODE, token)
@@ -100,7 +100,7 @@ class DevAuth(AuthService):
                 return self._issue(account.id)
         raise ApiError(400, "code_invalid", "Wrong, used or expired code")
 
-    async def admin_login(self, data: AdminLogin) -> IssuedSession:
+    async def admin_login(self, data: AdminLogin, client_ip: str = "") -> IssuedSession:
         if self.failures >= MAX_FAILURES:
             raise too_many_requests(LOCKOUT_SECONDS)
         for account_id, credentials in self.store.credentials.items():

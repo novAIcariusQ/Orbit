@@ -60,6 +60,11 @@ class Settings(BaseSettings):
     login_code_ttl_minutes: int = 15
     admin_max_failed_logins: int = 5
     admin_lockout_minutes: int = 15
+    # Per-IP limits: many failed sign-ins from one address, and many e-mail codes
+    # requested from one address (to keep the mailbox from being spammed).
+    login_ip_max_failures: int = 20
+    login_ip_window_minutes: int = 15
+    email_code_ip_rate_limit_per_hour: int = 10
 
     # --- public forms (anti-spam) ---
     proposal_rate_limit_per_hour: int = 5
@@ -91,8 +96,9 @@ class Settings(BaseSettings):
             "GITHUB_WEBHOOK_SECRET": self.github_webhook_secret,
             "GITHUB_CLIENT_ID": self.github_client_id,
             "GITHUB_CLIENT_SECRET": self.github_client_secret,
-            "SMTP_HOST": self.smtp_host,
         }
+        if self.is_production:
+            required["SMTP_HOST"] = self.smtp_host
         return [
             name
             for name, value in required.items()

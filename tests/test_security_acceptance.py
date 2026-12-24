@@ -24,14 +24,19 @@ from app.core.config import get_settings
 from app.db import session as db_session
 from app.main import app
 from app.models import Org, Repo, Task, User
-from app.security import antispam, sessions
+from app.security import antispam, ratelimit, sessions
 from app.security.password import hash_password
+from app.services import auth as auth_module
 from app.services.auth import AuthService
 
 CYRILLIC = "\u043f\u0440\u0438\u0432\u0435\u0442"
 PASSWORD = "acceptance-test-password"
 LOGIN = "/api/auth/admin/login"
-RATE_PREFIX = "orbit:proposal:rate:*"
+RATE_PREFIXES = (
+    "orbit:proposal:rate:*",
+    "orbit:login:ip:*",
+    "orbit:email:ip:*",
+)
 
 
 @dataclass(frozen=True)
@@ -64,6 +69,8 @@ async def cache(monkeypatch):
     monkeypatch.setattr(redis_module, "redis_client", client)
     monkeypatch.setattr(sessions, "redis_client", client)
     monkeypatch.setattr(antispam, "redis_client", client)
+    monkeypatch.setattr(ratelimit, "redis_client", client)
+    monkeypatch.setattr(auth_module, "redis_client", client)
     try:
         await client.ping()
     except Exception as error:
@@ -159,9 +166,10 @@ async def sample_task(database):
 
 
 async def _clear_rate_limits(client: Redis) -> None:
-    keys = await client.keys(RATE_PREFIX)
-    if keys:
-        await client.delete(*keys)
+    for pattern in RATE_PREFIXES:
+        keys = await client.keys(pattern)
+        if keys:
+            await client.delete(*keys)
 
 
 async def _drop_user_sessions(client: Redis, user_id: uuid.UUID) -> None:

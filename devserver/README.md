@@ -20,6 +20,19 @@ Modules for `--real`: `access`, `audit`, `auth`, `backlog`, `github`, `graph`,
 
 The link from the sign-in mail is printed in the console.
 
+## Real modules and sign-in
+
+With `--real auth` the real `AuthService` runs, so the GitHub button answers
+`oauth_failed` until a GitHub App is configured. Create an administrator and sign
+in with the password instead:
+
+```bash
+python -m app.cli create-admin --login admin --email admin@example.org
+```
+
+Then open `/admin/login` and use that password. Without SMTP, the e-mail sign-in
+code is written to the worker log rather than mailed.
+
 ## Trying the difficult cases
 
 | To see | Do |
