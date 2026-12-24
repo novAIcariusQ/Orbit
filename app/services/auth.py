@@ -24,10 +24,11 @@ from app.api.schemas.auth import (
     TotpSetup,
 )
 from app.core.config import get_settings
+from app.core.jobs import LoginCodeMail, enqueue
 from app.core.redis import redis_client
 from app.models.user import User
 from app.security import password as passwords
-from app.security import sessions, tokens
+from app.security import ratelimit, sessions, tokens
 from app.security import totp as totp_util
 from app.services.base import Service
 
@@ -40,6 +41,9 @@ GITHUB_SCOPES = "read:user repo project read:org"
 
 EMAIL_CODE_TTL = 15 * 60
 PENDING_TOTP_TTL = 15 * 60
+
+LOGIN_IP_PREFIX = "orbit:login:ip:"
+EMAIL_CODE_IP_PREFIX = "orbit:email:ip:"
 
 
 @dataclass(frozen=True)
@@ -154,16 +158,26 @@ class AuthService(Service):
         user.github_token_updated_at = datetime.now(UTC)
         return await self._issue(user), next_path
 
-    async def request_email_code(self, email: str) -> None:
+    async def request_email_code(self, email: str, client_ip: str) -> None:
         """Mail a 6-digit code and a link to /login/email?token=<token>.
 
         Return normally for an unknown address too, in about the same time: the
         code is stored for any address, and only a matching account can use it.
+        The per-IP limit protects the mailbox from being spammed.
         """
+        settings = get_settings()
+        limited, retry_after = await ratelimit.hit(
+            EMAIL_CODE_IP_PREFIX,
+            client_ip,
+            settings.email_code_ip_rate_limit_per_hour,
+            3600,
+        )
+        if limited:
+            raise too_many_requests(retry_after)
+
         email_lower = email.lower()
         code = f"{secrets.randbelow(1_000_000):06d}"
         link_token = tokens.random_token(32)
-        settings = get_settings()
 
         await redis_client.set(
             self._email_code_key(email_lower), code, ex=settings.login_code_ttl_minutes * 60
@@ -171,10 +185,7 @@ class AuthService(Service):
         await redis_client.set(
             self._email_link_key(link_token), email_lower, ex=settings.login_code_ttl_minutes * 60
         )
-        # Sending happens in the background job (ARQ); without SMTP configured it
-        # is logged so development still prints the code. The answer is the same
-        # for known and unknown addresses either way.
-        log.info("login code for %s: %s, link /login/email?token=%s", email_lower, code, link_token)
+        await enqueue("send_login_code", LoginCodeMail(email_lower, code, link_token))
 
     async def verify_email(self, data: EmailVerify) -> IssuedSession:
         """Raise ApiError(400, "code_invalid", ...) for a wrong, used or old code."""
@@ -184,14 +195,22 @@ class AuthService(Service):
             raise ApiError(400, "code_invalid", "Wrong, used or expired code")
         return await self._issue(user)
 
-    async def admin_login(self, data: AdminLogin) -> IssuedSession:
+    async def admin_login(self, data: AdminLogin, client_ip: str) -> IssuedSession:
         """Errors, all through ApiError:
 
         401 "bad_credentials" - wrong login or password;
         401 "totp_required"   - the password is right, 2FA is on, no code was sent;
         401 "totp_invalid"    - wrong 2FA code;
-        429 `too_many_requests(seconds)` - locked after five failures.
+        429 `too_many_requests(seconds)` - locked after five failures, or after
+        many failures from one address.
         """
+        settings = get_settings()
+        blocked, retry_after = await ratelimit.blocked(
+            LOGIN_IP_PREFIX, client_ip, settings.login_ip_max_failures
+        )
+        if blocked:
+            raise too_many_requests(retry_after)
+
         user = await self._user_by_login(data.login)
 
         if user is not None and user.locked_until is not None:
@@ -207,6 +226,12 @@ class AuthService(Service):
         )
 
         if not password_ok:
+            await ratelimit.hit(
+                LOGIN_IP_PREFIX,
+                client_ip,
+                settings.login_ip_max_failures,
+                settings.login_ip_window_minutes * 60,
+            )
             await self._register_failure(user)
             raise ApiError(401, "bad_credentials", "Wrong login or password")
 

@@ -16,6 +16,14 @@ class ProposalStatusMail:
 
 
 @dataclass(frozen=True)
+class LoginCodeMail:
+    # ARQ logs the job arguments. Keep the code, token and address out of the repr.
+    address: str = field(repr=False)
+    code: str = field(repr=False)
+    token: str = field(repr=False)
+
+
+@dataclass(frozen=True)
 class GitHubWebhook:
     # Job diagnostics can identify a delivery without recording the private body.
     payload: dict = field(repr=False)

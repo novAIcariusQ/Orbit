@@ -61,6 +61,25 @@ When sign-in fails, the route returns to `/login?error=<code>` by itself.
 
 * `tests/test_api_access.py` covers permissions, CSRF, guest links and conflicts on
   the in-memory services. Run the same scenarios on the real ones before release.
+* `tests/test_security_acceptance.py` and `tests/test_final_qa.py` cover sign-in,
+  2FA, the Cyrillic guard, guest links, anti-spam and the per-IP limits on the
+  real services; they need PostgreSQL and Redis on `localhost`.
+* `tests/test_product_backend.py` covers the real backlog, people, graph,
+  proposals, webhooks and sync; set `ORBIT_PRODUCT_INTEGRATION=1` with a migrated,
+  isolated database.
 * The dev server starts with 5,000 tasks, which suits the 2 s and 300 ms checks of
-  the interface. Database speed needs a real import.
+  the interface. For a real database, seed and measure with
+  `scripts/seed_backlog.py` and `scripts/measure_backlog.py`.
 * Titles starting with `[conflict]` and `[github-down]` show the error dialogs.
+
+## Added for the final step
+
+* The two deferred foreign keys (`users.person_id`, `share_links.task_id`) are now
+  validated by migration `9101e96c6ac0`.
+* Sign-in is limited per IP: 20 failed attempts in 15 minutes, and 10 e-mail-code
+  requests per hour, both through `app/security/ratelimit.py`.
+* The sign-in code and the proposal-status link are sent through the ARQ worker
+  (`send_login_code`, `send_proposal_status`). Without SMTP the worker logs them at
+  WARNING in development and fails in production.
+* `docs/infrastructure.md` documents the security perimeter, HTTPS, backups and
+  CI; `docs/session-contract.md` documents the session and audit seams.

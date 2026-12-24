@@ -87,9 +87,9 @@ async def github_callback(
 
 
 @router.post("/auth/email/request", status_code=202, response_model=None)
-async def request_email_code(data: EmailCodeRequest, auth: Service) -> None:
+async def request_email_code(data: EmailCodeRequest, request: Request, auth: Service) -> None:
     """The answer is the same for known and unknown addresses."""
-    await auth.request_email_code(data.email)
+    await auth.request_email_code(data.email, request.client.host if request.client else "")
 
 
 @router.post("/auth/email/verify", status_code=204, response_model=None)
@@ -104,7 +104,8 @@ async def admin_login(
     data: AdminLogin, request: Request, response: Response, auth: Service
 ) -> None:
     """On `totp_required` the browser asks for the code and repeats the request."""
-    _set_session_cookie(request, response, await auth.admin_login(data))
+    client_ip = request.client.host if request.client else ""
+    _set_session_cookie(request, response, await auth.admin_login(data, client_ip))
 
 
 @router.post("/auth/admin/password", status_code=204, response_model=None)

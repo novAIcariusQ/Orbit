@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import smtplib
 import ssl
 from contextlib import suppress
@@ -18,7 +19,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.api.errors import ApiError
 from app.core.config import get_settings
-from app.core.jobs import GitHubWebhook, ProposalStatusMail, redis_settings
+from app.core.jobs import GitHubWebhook, LoginCodeMail, ProposalStatusMail, redis_settings
 from app.core.redis import redis_client
 from app.db.session import SessionLocal
 from app.integrations.github import GitHub, RateLimited, repository_path
@@ -31,6 +32,8 @@ from app.services.github_sync import (
     sync_organization,
     sync_repo,
 )
+
+log = logging.getLogger("orbit.worker")
 
 
 async def ping(ctx: dict[str, Any]) -> str:
@@ -214,13 +217,61 @@ def _send_proposal_status(address: str, token: str) -> None:
 
 
 async def send_proposal_status(ctx: dict, mail: ProposalStatusMail) -> None:
+    settings = get_settings()
+    if not settings.smtp_host:
+        if settings.is_production:
+            await sync_error("proposal email", "SMTP is not configured")
+            raise RuntimeError("SMTP is not configured")
+        # Development without a mail server: show the link, never fail the queue.
+        log.warning(
+            "proposal status for %s: https://%s/p/%s", mail.address, settings.domain, mail.token
+        )
+        return
     try:
         await asyncio.to_thread(_send_proposal_status, mail.address, mail.token)
-    except (OSError, RuntimeError):
+    except OSError:
         attempt = ctx.get("job_try", 1)
         if attempt < 4:
             raise Retry(defer=30 * 2**attempt) from None
         await sync_error("proposal email", "SMTP delivery failed")
+        raise RuntimeError("SMTP delivery failed") from None
+
+
+def _send_login_code(address: str, code: str, token: str) -> None:
+    settings = get_settings()
+    message = EmailMessage()
+    message["From"] = settings.smtp_from
+    message["To"] = address
+    message["Subject"] = "Orbit sign-in code"
+    message.set_content(
+        f"Your code: {code}\nOr open: https://{settings.domain}/login/email?token={token}"
+    )
+    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20) as smtp:
+        if settings.smtp_starttls:
+            smtp.starttls(context=ssl.create_default_context())
+        if settings.smtp_username:
+            smtp.login(settings.smtp_username, settings.smtp_password)
+        smtp.send_message(message)
+
+
+async def send_login_code(ctx: dict, mail: LoginCodeMail) -> None:
+    settings = get_settings()
+    if not settings.smtp_host:
+        if settings.is_production:
+            await sync_error("login email", "SMTP is not configured")
+            raise RuntimeError("SMTP is not configured")
+        # Development without a mail server: print the code, never fail the queue.
+        log.warning(
+            "login code for %s: %s, link /login/email?token=%s", mail.address, mail.code, mail.token
+        )
+        return
+    try:
+        await asyncio.to_thread(_send_login_code, mail.address, mail.code, mail.token)
+    except OSError:
+        attempt = ctx.get("job_try", 1)
+        if attempt < 4:
+            raise Retry(defer=30 * 2**attempt) from None
+        await sync_error("login email", "SMTP delivery failed")
         raise RuntimeError("SMTP delivery failed") from None
 
 
@@ -230,6 +281,7 @@ class WorkerSettings:
         func(sync_github, timeout=3500),
         func(process_github_webhook, timeout=300),
         func(send_proposal_status, timeout=30, keep_result=0),
+        func(send_login_code, timeout=30, keep_result=0),
     ]
     cron_jobs = [
         cron(sync_github, minute={0, 15, 30, 45}, run_at_startup=True, timeout=3500),
