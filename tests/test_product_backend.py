@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
 import time
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -16,7 +18,13 @@ from redis.asyncio import Redis
 from sqlalchemy import func, insert, select
 
 from app.api.errors import ApiError
-from app.api.schemas.backlog import ProjectItemUpdate, TaskCreate, TaskQuery, TaskUpdate
+from app.api.schemas.backlog import (
+    CommentCreate,
+    ProjectItemUpdate,
+    TaskCreate,
+    TaskQuery,
+    TaskUpdate,
+)
 from app.api.schemas.graph import DepartmentCreate, DepartmentUpdate, NodePosition
 from app.api.schemas.people import PersonCreate
 from app.api.schemas.proposals import ProposalCreate, ProposalDecision
@@ -27,7 +35,7 @@ from app.models import AuditLog, Org, Person, Project, Proposal, Repo, Task, Use
 from app.security import antispam
 from app.services.auth import CurrentUser
 from app.services.backlog import BacklogService
-from app.services.github_sync import store_issue, store_item
+from app.services.github_sync import github_uuid, named_values, store_issue, store_item
 from app.services.graph import GraphService
 from app.services.people import PeopleService
 from app.services.proposals import ProposalService
@@ -144,8 +152,6 @@ async def test_github_writes_and_both_conflicts(database, product, monkeypatch):
         if request.url.path.endswith("/issues/1"):
             return httpx.Response(200, json=remote)
         if request.url.path == "/graphql":
-            import json
-
             query = json.loads(request.content)
             if "updateProjectV2ItemFieldValue" in query["query"]:
                 status = query["variables"]["input"]["value"]["singleSelectOptionId"]
@@ -473,8 +479,6 @@ async def test_webhook_worker_ignores_duplicate_deliveries(database, product, mo
 
 
 async def test_full_import_then_incremental_sync(database, product):
-    import json
-
     from app.integrations.github import GitHub
     from app.services.github_sync import sync_organization
 
@@ -596,3 +600,94 @@ async def test_background_rate_limit_defers_further_calls():
             await github_client.request("GET", "/next", "test-token")
         assert limited.value.delay > 0
     assert requests == ["/first"]
+
+
+class GitHubEmulator:
+    """One issue on GitHub. As on the real one, a comment moves its `updated_at`."""
+
+    def __init__(self) -> None:
+        self.issue = sample_issue() | {"comments": 0}
+        self.clock = datetime(2026, 12, 22, 12, 0, tzinfo=UTC)
+
+    def _touch(self) -> None:
+        self.clock += timedelta(seconds=5)
+        self.issue["updated_at"] = self.clock.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path.endswith("/access_tokens"):
+            return httpx.Response(201, json={"token": "app-token"})
+        if path.endswith("/comments"):
+            self._touch()
+            self.issue["comments"] += 1
+            comment = {
+                "id": self.issue["comments"],
+                "body": json.loads(request.content)["body"],
+                "user": {"login": "orbit"},
+                "created_at": self.issue["updated_at"],
+            }
+            return httpx.Response(201, json=comment)
+        if request.method == "PATCH":
+            self._touch()
+            changes = json.loads(request.content)
+            if "labels" in changes:
+                changes["labels"] = [
+                    label for label in REPOSITORY_LABELS if label["name"] in changes["labels"]
+                ]
+            self.issue |= changes
+        return httpx.Response(200, json=self.issue)
+
+
+REPOSITORY_LABELS = [
+    {"id": 1, "name": "bug", "color": "ff0000"},
+    {"id": 2, "name": "backend", "color": "00ff00"},
+]
+
+
+@pytest.fixture
+def github(monkeypatch):
+    emulator = GitHubEmulator()
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        "app.services.backlog.httpx.AsyncClient",
+        lambda **kw: real_client(transport=httpx.MockTransport(emulator), **kw),
+    )
+    monkeypatch.setattr("app.integrations.github.GitHub.app_jwt", staticmethod(lambda: "jwt"))
+    return emulator
+
+
+@pytest.mark.parametrize("github_token", ["test-user-token", None])
+async def test_own_comments_do_not_look_like_a_conflict(database, product, github, github_token):
+    repo, _, admin = product
+    actor = replace(admin, github_token=github_token)
+    backlog = BacklogService(database)
+    task = await store_issue(database, repo, github.issue)
+    await database.commit()
+
+    await backlog.add_comment(actor, task.id, CommentCreate(body="On it"))
+    for title in ("First edit", "Second edit"):
+        current = await backlog.get_task(task.id)
+        updated = await backlog.update_task(
+            actor, task.id, TaskUpdate(expected_updated_at=current.updated_at, title=title)
+        )
+        assert updated.title == title
+    assert updated.comments_count == github.issue["comments"]
+
+
+async def test_history_is_readable(database, product, github):
+    repo, project, actor = product
+    repo.labels = REPOSITORY_LABELS
+    backlog = BacklogService(database)
+    task = await store_issue(database, repo, github.issue)
+    await database.commit()
+    await backlog.update_task(
+        actor,
+        task.id,
+        TaskUpdate(
+            expected_updated_at=task.updated_at,
+            label_ids=[github_uuid("label", label["id"]) for label in REPOSITORY_LABELS],
+        ),
+    )
+    assert named_values(project, {"status": "done", "gone": 3}) == {"Status": "Done", "gone": 3}
+    labels = next(event for event in await backlog.history(task.id) if event.field == "labels")
+    assert (labels.before, labels.after) == (None, "bug, backend")

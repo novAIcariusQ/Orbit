@@ -16,7 +16,7 @@ import httpx
 import pyotp
 import pytest
 from redis.asyncio import Redis
-from sqlalchemy import delete, text
+from sqlalchemy import delete, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core import redis as redis_module
@@ -26,6 +26,7 @@ from app.main import app
 from app.models import Org, Repo, Task, User
 from app.security import antispam, sessions
 from app.security.password import hash_password
+from app.services.auth import AuthService
 
 CYRILLIC = "\u043f\u0440\u0438\u0432\u0435\u0442"
 PASSWORD = "acceptance-test-password"
@@ -390,3 +391,60 @@ async def test_an_expired_guest_link_is_refused(browser, accounts, sample_task) 
 
     assert response.status_code == 404
     assert response.json()["code"] == "link_invalid"
+
+
+async def test_a_github_name_equal_to_the_admin_login_gives_no_access(
+    browser, accounts, monkeypatch
+) -> None:
+    admin = await accounts(password=PASSWORD)
+    monkeypatch.setattr(get_settings(), "github_client_id", "client")
+    monkeypatch.setattr(get_settings(), "github_client_secret", "secret")
+
+    async def exchange(self, code):
+        return "github-token"
+
+    async def identity(self, token):
+        return admin.login, 1
+
+    monkeypatch.setattr(AuthService, "_exchange_code", exchange)
+    monkeypatch.setattr(AuthService, "_github_identity", identity)
+    client = await browser()
+    started = await client.get("/api/auth/github/start")
+    state = httpx.URL(started.headers["location"]).params["state"]
+
+    answer = await client.get("/api/auth/github/callback", params={"code": "code", "state": state})
+
+    assert answer.headers["location"] == "/login?error=not_allowed"
+    assert (await client.get("/api/session")).json() == {"user": None}
+
+
+async def test_the_allowlist_takes_an_address_without_a_github_login(browser, accounts) -> None:
+    client = await browser()
+    await _sign_in(client, await accounts(password=PASSWORD))
+    person = {"email": f"{uuid.uuid4().hex}@example.org"}
+
+    added = await client.post("/api/admin/accounts", json=person)
+    again = await client.post("/api/admin/accounts", json=person)
+
+    assert (added.status_code, again.status_code) == (201, 409)
+    assert (await client.delete(f"/api/admin/accounts/{added.json()['id']}")).status_code == 204
+
+
+async def test_links_to_an_excluded_repository_stay_listed(
+    browser, accounts, database, sample_task
+) -> None:
+    client = await browser()
+    await _sign_in(client, await accounts(password=PASSWORD))
+    created = await client.post(
+        f"/api/tasks/{sample_task.id}/share-links", json={"show_comments": False}
+    )
+    async with database() as session:
+        await session.execute(
+            update(Repo).where(Repo.id == sample_task.repo_id).values(is_excluded=True)
+        )
+        await session.commit()
+
+    listed = await client.get("/api/share-links")
+
+    assert listed.status_code == 200
+    assert created.json()["id"] in [link["id"] for link in listed.json()]

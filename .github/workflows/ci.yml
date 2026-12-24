@@ -67,6 +67,7 @@ jobs:
       SECRET_KEY: ci-secret-key
       DATABASE_URL: postgresql+asyncpg://orbit:orbit@localhost:5432/orbit
       REDIS_URL: redis://localhost:6379/0
+      ORBIT_PRODUCT_INTEGRATION: "1"
     steps:
       - name: Download the repository tarball
         env:

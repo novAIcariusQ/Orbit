@@ -16,6 +16,7 @@ from app.integrations.github import (
     ITEMS,
     PROJECTS,
     GitHub,
+    field_text,
     item_values,
     project_value,
     repository_path,
@@ -232,6 +233,14 @@ async def sync_project(
     )
 
 
+def named_values(project: Project, values: dict) -> dict:
+    fields = {field["id"]: field for field in project.fields}
+    return {
+        fields[key]["name"] if key in fields else key: field_text(fields.get(key), value)
+        for key, value in values.items()
+    }
+
+
 async def sync_project_item(
     client: GitHub,
     session: AsyncSession,
@@ -315,9 +324,8 @@ async def sync_project_item(
     before = previous.values if previous else {}
     await store_item(session, project, task, raw["id"], values)
     if before != values:
-        names = {field["id"]: field["name"] for field in project.fields}
-        after_fields = {names.get(key, key): value for key, value in values.items()}
-        before_fields = {names.get(key, key): value for key, value in before.items()}
+        after_fields = named_values(project, values)
+        before_fields = named_values(project, before)
         await audit(
             session,
             None,

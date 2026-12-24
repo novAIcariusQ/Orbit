@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.api.errors import ApiError, too_many_requests
 from app.api.schemas.auth import (
@@ -142,7 +142,7 @@ class AuthService(Service):
         token = await self._exchange_code(code)
         login, user_id = await self._github_identity(token)
 
-        user = await self._user_by_login(login)
+        user = await self._user_by_github_login(login)
         if user is None:
             raise ApiError(403, "not_allowed", "The login is not on the allowlist")
         if not user.is_active:
@@ -306,6 +306,13 @@ class AuthService(Service):
     async def _user_by_login(self, login: str) -> User | None:
         result = await self.session.execute(
             select(User).where((User.login == login) | (User.github_login == login))
+        )
+        return result.scalar_one_or_none()
+
+    async def _user_by_github_login(self, login: str) -> User | None:
+        """Never by `User.login`: anyone may own that name on GitHub, "admin" included."""
+        result = await self.session.execute(
+            select(User).where(func.lower(User.github_login) == login.lower())
         )
         return result.scalar_one_or_none()
 
